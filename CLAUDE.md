@@ -13,6 +13,7 @@ to its phases.
 
 - `npm run dev`
 - `npm run lint`
+- `npm test` (Node runs the `.ts` files directly, so `src/lib` uses relative imports ending in `.ts`)
 - `npm run build`
 
 ## Decisions
