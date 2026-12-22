@@ -2,12 +2,34 @@ import { Worker } from "node:worker_threads";
 import { buildScript, type TestResult } from "./harness.ts";
 import type { Task } from "./schema.ts";
 
-// Uses a thread because QuickJS cannot interrupt its own built-ins: one call such as indexOf on a
-// huge array would block the whole server. A thread can be killed at any point.
-export function runInSandbox(
+// A long video has many tasks to check, so the whole server shares a few threads.
+const MAX_THREADS = 4;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+export async function runInSandbox(
   code: string,
   tests: { code: string }[],
   timeoutMs = 2000,
+): Promise<TestResult[]> {
+  if (running < MAX_THREADS) running++;
+  else await new Promise<void>((start) => waiting.push(start));
+  try {
+    return await runInThread(code, tests, timeoutMs);
+  } finally {
+    // Hand the thread's place to the next in line, or free it.
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
+
+// Uses a thread because QuickJS cannot interrupt its own built-ins: one call such as indexOf on a
+// huge array would block the whole server. A thread can be killed at any point.
+function runInThread(
+  code: string,
+  tests: { code: string }[],
+  timeoutMs: number,
 ): Promise<TestResult[]> {
   return new Promise((resolve) => {
     const worker = new Worker(new URL("./sandbox-worker.ts", import.meta.url), {
