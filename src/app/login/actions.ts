@@ -16,19 +16,23 @@ function credentials(formData: FormData) {
   };
 }
 
-export async function signIn(formData: FormData) {
+// signIn and signUp answer the key of a message in AuthForm.
+export async function signIn(_previous: string, formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(credentials(formData));
-  redirect(error ? "/login?message=signin-failed" : "/dashboard");
+  if (error) return "signin-failed";
+  redirect("/dashboard");
 }
 
-export async function signUp(formData: FormData) {
+export async function signUp(_previous: string, formData: FormData) {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     ...credentials(formData),
     options: { emailRedirectTo: await callbackUrl() },
   });
-  redirect(`/login?message=${error ? "signup-failed" : "check-email"}`);
+  if (error) return "signup-failed";
+  // There is a session only if the project does not ask to confirm the email.
+  redirect(data.session ? "/dashboard" : "/login?message=check-email");
 }
 
 export async function signInWithGoogle() {

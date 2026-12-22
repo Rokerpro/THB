@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CourseChapter, Question } from "@/lib/course";
 import CodingTask, { type TaskAttempt, type TaskOutcome } from "./CodingTask";
 import Quiz, { type QuizQuestion } from "./Quiz";
+import SkipButton from "./SkipButton";
 import { Icon, type Step, StepTabs } from "./ui";
 
 export default function CheckpointPanel({
@@ -103,9 +104,12 @@ export default function CheckpointPanel({
             ))}
           </dl>
           {step !== "done" && (
-            <button onClick={onSkip} className="btn mt-9 self-start lg:mt-auto">
-              Skip checkpoint
-            </button>
+            <SkipButton
+              label="Skip checkpoint"
+              warning="Practice is what makes the video stick. You can still open this checkpoint later from the chapter list."
+              onSkip={onSkip}
+              className="mt-9 self-start lg:mt-auto"
+            />
           )}
         </div>
       </div>

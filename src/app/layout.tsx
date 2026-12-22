@@ -18,7 +18,7 @@ const pixelify = Pixelify_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Tutorial Hell Breaker",
+  title: { default: "Tutorial Hell Breaker", template: "%s | THB" },
   description: "Turn YouTube tutorials into practice",
 };
 

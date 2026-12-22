@@ -28,14 +28,26 @@ monaco.editor.defineTheme("thb", {
     "editor.lineHighlightBackground": "#222a38",
     "editor.lineHighlightBorder": "#222a38",
     "editorLineNumber.foreground": "#a0abbf",
+    "editorBracketHighlight.foreground1": "#e8ecf4",
+    "editorBracketHighlight.foreground2": "#e8ecf4",
+    "editorBracketHighlight.foreground3": "#e8ecf4",
     "editorLineNumber.activeForeground": "#e8ecf4",
   },
 });
 
-export default function CodeEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export default function CodeEditor({
+  value,
+  onChange,
+  onRun,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onRun: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const getValue = useEffectEvent(() => value);
   const change = useEffectEvent(onChange);
+  const runCode = useEffectEvent(onRun);
 
   useEffect(() => {
     const editor = monaco.editor.create(box.current!, {
@@ -47,13 +59,13 @@ export default function CodeEditor({ value, onChange }: { value: string; onChang
       lineHeight: 24,
       tabSize: 2,
       minimap: { enabled: false },
-      bracketPairColorization: { enabled: false },
       guides: { indentation: false },
       padding: { top: 16, bottom: 16 },
       scrollBeyondLastLine: false,
       automaticLayout: true,
       ariaLabel: "Your code. Press Control M to make Tab leave the editor.",
     });
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runCode());
     editor.onDidChangeModelContent(() => change(editor.getValue()));
     void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
     return () => {

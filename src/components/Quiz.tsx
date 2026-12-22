@@ -121,7 +121,8 @@ function QuestionCard({
         )}
       </div>
       {answered && (
-        <button onClick={onNext} className="btn btn-primary mt-7">
+        // The answer buttons are disabled now, so the focus moves on. Enter goes to the next question.
+        <button autoFocus onClick={onNext} className="btn btn-primary mt-7">
           {nextLabel}
         </button>
       )}

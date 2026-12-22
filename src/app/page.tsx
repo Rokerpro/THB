@@ -13,7 +13,7 @@ function GuestLinks() {
       <Link href="/login" className="hover:text-ink">
         Log in
       </Link>
-      <Link href="/login" className="btn min-h-10 px-7">
+      <Link href="/login?mode=signup" className="btn min-h-10 px-7">
         Sign up
       </Link>
     </>
@@ -178,7 +178,7 @@ export default function Home() {
             <br />
             You start.
           </h1>
-          <div>
+          <div className="min-w-0">
             <p className="mb-8 text-lg text-muted lg:mb-12">
               Paste a YouTube coding tutorial. THB pauses it after each topic, and you answer questions and write code
               before it plays on.

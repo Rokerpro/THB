@@ -76,7 +76,16 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
 
 export default function WatchPage({ params }: PageProps<"/watch/[id]">) {
   return (
-    <Suspense fallback={<Header />}>
+    <Suspense
+      fallback={
+        <>
+          <Header />
+          <p role="status" className="p-8 text-muted">
+            Loading your course…
+          </p>
+        </>
+      }
+    >
       <Course params={params} />
     </Suspense>
   );

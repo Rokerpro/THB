@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "./ui";
 
@@ -27,20 +27,33 @@ export async function requestCourse(url: string): Promise<{ id: string } | { err
   }
 }
 
+// A guest's link, kept while they log in. Not in sessionStorage: the confirmation email opens a new tab.
+const SAVED_LINK = "thb-link";
+
 export default function LinkForm() {
+  const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, startTransition] = useTransition();
 
+  useEffect(() => {
+    const link = localStorage.getItem(SAVED_LINK);
+    if (link && input.current) input.current.value = link;
+  }, []);
+
   function submit(formData: FormData) {
     startTransition(async () => {
       setError("");
-      const result = await requestCourse(String(formData.get("url")));
+      const url = String(formData.get("url"));
+      const result = await requestCourse(url);
       if ("error" in result) {
-        if (result.error === "not-logged-in") router.push("/login");
-        else startTransition(() => setError(result.error));
+        if (result.error === "not-logged-in") {
+          localStorage.setItem(SAVED_LINK, url);
+          router.push("/login?mode=signup");
+        } else startTransition(() => setError(result.error));
         return;
       }
+      localStorage.removeItem(SAVED_LINK);
       // Puts the video on the user's dashboard, and keeps the progress they already have.
       const { error: saveError } = await createClient()
         .from("progress")
@@ -61,6 +74,7 @@ export default function LinkForm() {
       <div className="flex items-center gap-3 border border-muted bg-well p-[5px] pl-[17px] focus-within:border-amber">
         <Icon name="link" className="text-muted" />
         <input
+          ref={input}
           name="url"
           required
           maxLength={2000}

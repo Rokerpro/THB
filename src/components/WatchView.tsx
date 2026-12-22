@@ -41,7 +41,7 @@ export default function WatchView({
   const [current, setCurrent] = useState(savedChapter); // First chapter with an open checkpoint.
   const [attempts, setAttempts] = useState(savedAttempts);
   // The questions are picked once, because answering them changes what would be picked.
-  const [panel, setPanel] = useState<{ index: number; review: QuizQuestion[] } | null>(null);
+  const [panel, setPanel] = useState<{ index: number; review: QuizQuestion[]; finished?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const [ignored, setIgnored] = useState(0); // Checkpoints before this one get no warning.
   const [playerFailed, setPlayerFailed] = useState(false);
@@ -121,10 +121,16 @@ export default function WatchView({
     );
   }
 
-  function continueVideo() {
+  // Leaves the panel. It keeps its state until `setPanel(null)`, so the user can come back to it.
+  function playVideo() {
     setOpen(false);
-    setPanel(null);
+    window.scrollTo(0, 0); // On a phone the player is far above the button that led here.
     if (player.current?.getPlayerState() !== ENDED) player.current?.playVideo(); // Would start over.
+  }
+
+  function continueVideo() {
+    setPanel(null);
+    playVideo();
   }
 
   const results = chapters.slice(0, current).map((chapter) => {
@@ -147,11 +153,16 @@ export default function WatchView({
 
   return (
     <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-8">
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-baseline gap-x-6">
         <h1 className="font-semibold">
           {open && panel ? `Chapter ${panel.index + 1} checkpoint` : `Chapter ${playing + 1} of ${chapters.length}`}
         </h1>
-        <p className="text-muted">
+        {open && !panel?.finished && (
+          <button onClick={playVideo} className="cursor-pointer text-muted underline underline-offset-4 hover:text-ink">
+            Back to the video
+          </button>
+        )}
+        <p className="ml-auto text-muted">
           {open && "Paused at "}
           {formatTime(time)} of {formatTime(duration)}
         </p>
@@ -227,6 +238,7 @@ export default function WatchView({
             results={results}
             onSelect={(i) => {
               seek(chapters[i].start_seconds);
+              window.scrollTo(0, 0);
               player.current?.playVideo();
             }}
           />
@@ -245,19 +257,18 @@ export default function WatchView({
               youtubeId={youtubeId}
               onAnswer={(question, correct) => addAttempt({ question_id: question.id, correct })}
               onTaskAttempt={(attempt) => addAttempt({ task_id: chapters[panel.index].tasks!.id, ...attempt })}
-              onFinish={() => finishCheckpoint(panel.index)}
+              onFinish={() => {
+                setPanel({ ...panel, finished: true });
+                finishCheckpoint(panel.index);
+              }}
               onContinue={continueVideo}
               onSkip={() => {
-                const question =
-                  "Skip this checkpoint? Practice is what makes the video stick. You can still open it later from the chapter list.";
-                if (!confirm(question)) return;
                 finishCheckpoint(panel.index);
                 continueVideo();
               }}
               onRewatch={() => {
-                setOpen(false);
                 seek(chapters[panel.index].start_seconds);
-                player.current?.playVideo();
+                playVideo();
               }}
             />
           </div>

@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type CourseTask, formatTime } from "@/lib/course";
 import type { TestResult } from "@/lib/harness";
 import { runTests } from "@/lib/runner";
+import SkipButton from "./SkipButton";
 import { Hint, hintNames, Icon, LockedRow, TestLine, Track } from "./ui";
 
 const CodeEditor = dynamic(() => import("./CodeEditor"), {
@@ -42,6 +43,9 @@ export default function CodingTask({
     return () => clearInterval(timer);
   }, [outcome]);
 
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []); // The quiz button that led here is gone.
+
   const total = task.estimated_minutes * 60;
   const hintTimes = HINT_AT.map((share) => Math.round(share * total));
   const shown = hintTimes.filter((at) => elapsed >= at).length;
@@ -54,6 +58,7 @@ export default function CodingTask({
   }
 
   async function run() {
+    if (running) return;
     setRunning(true);
     const next = await runTests(code, task.tests);
     setRunning(false);
@@ -62,7 +67,6 @@ export default function CodingTask({
   }
 
   function skip() {
-    if (!confirm("Skip this task? Writing the code yourself is where most of the learning happens.")) return;
     finish("skipped");
     onDone("skipped");
   }
@@ -72,7 +76,7 @@ export default function CodingTask({
       <div className="flex flex-col bg-panel lg:border-r lg:border-line">
         {tabs}
         <div className="flex flex-1 flex-col p-6">
-          <h2 className="font-pixel text-[26px] leading-[1.1]">{title}</h2>
+          <h2 ref={heading} tabIndex={-1} className="font-pixel text-[26px] leading-[1.1] outline-none">{title}</h2>
           <p className="mt-3 break-words whitespace-pre-line text-muted">{task.instructions}</p>
 
           <div className="mt-8 flex items-end justify-between border-t border-line pt-4">
@@ -123,14 +127,14 @@ export default function CodingTask({
           <span className="text-sm text-muted">JavaScript</span>
         </div>
         <div className="relative min-h-80 flex-1">
-          <CodeEditor value={code} onChange={setCode} />
+          <CodeEditor value={code} onChange={setCode} onRun={run} />
         </div>
         <div className="border-t border-line bg-panel px-6 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 role="status" className="text-lg font-semibold">
               {results ? `${passedCount} of ${results.length} tests pass` : `${task.tests.length} tests to pass`}
             </h3>
-            <p className="text-sm text-muted">Runs only in your browser</p>
+            <p className="text-sm text-muted">Runs only in your browser. Ctrl+Enter runs the tests.</p>
           </div>
           <ul className="mt-3 flex max-h-60 flex-col gap-2 overflow-y-auto">
             {task.tests.map((test, i) =>
@@ -159,9 +163,11 @@ export default function CodingTask({
                 Continue
               </button>
             ) : (
-              <button onClick={skip} className="btn">
-                Skip task
-              </button>
+              <SkipButton
+                label="Skip task"
+                warning="Writing the code yourself is where most of the learning happens."
+                onSkip={skip}
+              />
             )}
           </div>
         </div>

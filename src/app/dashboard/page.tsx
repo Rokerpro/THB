@@ -7,6 +7,8 @@ import { Track } from "@/components/ui";
 import { resumeSeconds } from "@/lib/course";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Your videos" };
+
 type Row = {
   current_chapter: number;
   completed: boolean;
