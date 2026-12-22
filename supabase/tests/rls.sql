@@ -1,0 +1,44 @@
+-- RLS self-check. Always ends in an error so nothing is kept: "RLS_OK" means it passed.
+do $$
+declare
+  a uuid := gen_random_uuid();
+  b uuid := gen_random_uuid();
+  v uuid;
+  n integer;
+begin
+  insert into auth.users (id) values (a), (b);
+  insert into public.videos (youtube_id) values ('rls-selfcheck') returning id into v;
+  insert into public.progress (user_id, video_id) values (b, v);
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+
+  select count(*) into n from public.videos where id = v;
+  assert n = 1, 'logged-in user cannot read videos';
+  select count(*) into n from public.progress;
+  assert n = 0, 'user sees another user''s progress';
+  update public.progress set completed = true;
+  get diagnostics n = row_count;
+  assert n = 0, 'user updated another user''s progress';
+  insert into public.progress (video_id) values (v);
+
+  begin
+    insert into public.progress (user_id, video_id) values (b, v);
+    assert false, 'user wrote a row as someone else';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.videos (youtube_id) values ('rls-forbidden');
+    assert false, 'user wrote content';
+  exception when insufficient_privilege then null;
+  end;
+
+  set local role anon;
+  begin
+    perform 1 from public.videos;
+    assert false, 'logged-out visitor can read videos';
+  exception when insufficient_privilege then null;
+  end;
+
+  raise exception 'RLS_OK';
+end $$;
