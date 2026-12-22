@@ -42,7 +42,4 @@ body {
   .btn-primary {
     @apply border-amber bg-amber px-5 text-well hover:bg-amber/85;
   }
-  .field {
-    @apply h-12 border border-muted bg-well px-4 text-ink;
-  }
 }

@@ -26,6 +26,7 @@ to its phases.
   revisit before adding scores or leaderboards).
 - Generated task code is checked on the server in QuickJS (`quickjs-emscripten`), not Node `vm`,
   which is not a security sandbox. It runs in a worker thread, so a hung check can be killed.
+- Login is Google and GitHub only: they verify the email, so there are no passwords to reset.
 - Limits: 5 generations per user per 24 hours (in `claim_video`), about 3 to 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.

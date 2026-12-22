@@ -27,7 +27,7 @@ export async function requestCourse(url: string): Promise<{ id: string } | { err
   }
 }
 
-// A guest's link, kept while they log in. Not in sessionStorage: the confirmation email opens a new tab.
+// A guest's link, kept while they log in. Not in the URL, because the login leaves this site.
 const SAVED_LINK = "thb-link";
 
 export default function LinkForm() {
@@ -49,7 +49,7 @@ export default function LinkForm() {
       if ("error" in result) {
         if (result.error === "not-logged-in") {
           localStorage.setItem(SAVED_LINK, url);
-          router.push("/login?mode=signup");
+          router.push("/login");
         } else startTransition(() => setError(result.error));
         return;
       }

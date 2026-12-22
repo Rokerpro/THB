@@ -9,14 +9,9 @@ const heading = "font-pixel text-4xl leading-[1.15] sm:text-[44px]";
 
 function GuestLinks() {
   return (
-    <>
-      <Link href="/login" className="hover:text-ink">
-        Log in
-      </Link>
-      <Link href="/login?mode=signup" className="btn min-h-10 px-7">
-        Sign up
-      </Link>
-    </>
+    <Link href="/login" className="btn min-h-10 px-7">
+      Log in
+    </Link>
   );
 }
 

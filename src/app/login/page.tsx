@@ -6,8 +6,8 @@ import AuthForm from "./AuthForm";
 export const metadata = { title: "Log in" };
 
 async function Form({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
-  const { mode, message } = await searchParams;
-  return <AuthForm signup={mode === "signup"} message={String(message)} />;
+  const { message } = await searchParams;
+  return <AuthForm message={String(message)} />;
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
