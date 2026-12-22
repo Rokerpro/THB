@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import Anthropic from "@anthropic-ai/sdk";
+import { generateContent, splitTranscript } from "./generate.ts";
+
+// A real SDK client whose network layer replays the given replies as a stream.
+function fakeClient(replies: string[], requests: string[] = []) {
+  return new Anthropic({
+    apiKey: "test",
+    fetch: async (_url, init) => {
+      requests.push(String(init?.body));
+      const events = [
+        {
+          type: "message_start",
+          message: {
+            id: "msg_1",
+            type: "message",
+            role: "assistant",
+            model: "claude-opus-5-6",
+            content: [],
+            stop_reason: null,
+            stop_sequence: null,
+            usage: { input_tokens: 1, output_tokens: 1 },
+          },
+        },
+        { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+        {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: replies[requests.length - 1] },
+        },
+        { type: "content_block_stop", index: 0 },
+        { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
+        { type: "message_stop" },
+      ];
+      return new Response(
+        events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    },
+  });
+}
+
+const question = { prompt: "p", options: ["a", "b", "c", "d"], correct_index: 0, explanation: "e" };
+const reply = (end: number) =>
+  JSON.stringify({
+    title: "Claude's title",
+    chapters: [
+      {
+        title: "t",
+        summary: "s",
+        start_seconds: 0,
+        end_seconds: end,
+        checkpoint_seconds: end,
+        questions: [question, question, question],
+        task: null,
+      },
+    ],
+  });
+const short = { title: "Video", durationSeconds: 60, segments: [{ start: 1, text: "hello" }] };
+
+test("retries once on invalid output, then gives up", async () => {
+  const requests: string[] = [];
+  const content = await generateContent(short, fakeClient(["not json", reply(60)], requests));
+  assert.equal(requests.length, 2);
+  assert.equal(content.title, "Video");
+  assert.equal(content.chapters.length, 1);
+
+  // 61 is past the end of the video, so this checkpoint would never be reached.
+  await assert.rejects(generateContent(short, fakeClient([reply(61), reply(61)])));
+});
+
+test("splits long transcripts into equal parts that cover the whole video", () => {
+  const segments = Array.from({ length: 700 }, (_, i) => ({ start: i * 5, text: "x".repeat(100) }));
+  const parts = splitTranscript({ title: "", durationSeconds: 3600, segments });
+  assert.deepEqual(parts.flatMap((p) => p.segments), segments);
+  assert.deepEqual(parts.map((p) => p.segments.length), [234, 233, 233]);
+  assert.equal(parts[0].from, 0);
+  assert.equal(parts[1].from, parts[0].to);
+  assert.equal(parts[2].to, 3600);
+  assert.equal(splitTranscript(short).length, 1);
+});
