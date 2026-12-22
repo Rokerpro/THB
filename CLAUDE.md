@@ -21,6 +21,8 @@ to its phases.
 - User code runs only in the browser (sandboxed iframe and Web Worker, with a timeout).
 - Content is generated once per video and cached in the database.
 - The timer reveals hints; it never fails the user. Skipping warns, never locks.
+- Quiz answers and task solutions are readable by logged-in users (accepted for the MVP;
+  revisit before adding scores or leaderboards).
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.
 
