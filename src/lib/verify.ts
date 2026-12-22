@@ -40,8 +40,9 @@ function runInThread(
     let timer: NodeJS.Timeout | undefined;
     const finish = (results: TestResult[] | null) => {
       clearTimeout(timer);
-      void worker.terminate();
-      resolve(results ?? tests.map(() => ({ passed: false, error: "The code did not finish" })));
+      results ??= tests.map(() => ({ passed: false, error: "The code did not finish" }));
+      // Wait until the thread is gone, so that MAX_THREADS holds.
+      void worker.terminate().then(() => resolve(results));
     };
     worker.on("message", (message: "ready" | TestResult[] | null) => {
       if (message === "ready") timer = setTimeout(finish, timeoutMs, null);
