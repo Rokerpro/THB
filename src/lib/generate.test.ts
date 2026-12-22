@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { generateContent, splitTranscript } from "./generate.ts";
+import { generateContent, isTooLong, splitTranscript } from "./generate.ts";
+import type { Task } from "./schema.ts";
 
 // A real SDK client whose network layer replays the given replies as a stream.
 function fakeClient(replies: string[], requests: string[] = []) {
@@ -42,7 +43,7 @@ function fakeClient(replies: string[], requests: string[] = []) {
 }
 
 const question = { prompt: "p", options: ["a", "b", "c", "d"], correct_index: 0, explanation: "e" };
-const reply = (end: number) =>
+const reply = (end: number, task: Task | null = null) =>
   JSON.stringify({
     title: "Claude's title",
     chapters: [
@@ -53,7 +54,7 @@ const reply = (end: number) =>
         end_seconds: end,
         checkpoint_seconds: end,
         questions: [question, question, question],
-        task: null,
+        task,
       },
     ],
   });
@@ -70,6 +71,33 @@ test("retries once on invalid output, then gives up", async () => {
   await assert.rejects(generateContent(short, fakeClient([reply(61), reply(61)])));
 });
 
+test("rewrites a broken task up to 2 times, then drops it", async () => {
+  const good: Task = {
+    instructions: "Write one()",
+    starter_code: "function one() {}",
+    solution_code: "const one = () => 1;",
+    tests: [{ description: "is 1", code: "assertEqual(one(), 1);" }],
+    estimated_minutes: 1,
+    hints: ["a", "b", "c"],
+  };
+  const broken = { ...good, solution_code: "const one = () => 2;" };
+  const trivial = { ...good, starter_code: good.solution_code };
+  const run = async (first: Task, ...rewrites: string[]) => {
+    const requests: string[] = [];
+    const content = await generateContent(short, fakeClient([reply(60, first), ...rewrites], requests));
+    return { task: content.chapters[0].task, requests };
+  };
+
+  assert.deepEqual(await run(good).then((r) => r.task), good);
+  const fixed = await run(broken, JSON.stringify(trivial), JSON.stringify(good));
+  assert.deepEqual(fixed.task, good);
+  assert.match(fixed.requests[1], /Expected 1 but got 2/);
+  assert.match(fixed.requests[2], /starter_code already passes/);
+  const dropped = await run(broken, JSON.stringify(broken), JSON.stringify(broken));
+  assert.equal(dropped.task, null);
+  assert.equal(dropped.requests.length, 3);
+});
+
 test("splits long transcripts into equal parts that cover the whole video", () => {
   const segments = Array.from({ length: 700 }, (_, i) => ({ start: i * 5, text: "x".repeat(100) }));
   const parts = splitTranscript({ title: "", durationSeconds: 3600, segments });
@@ -79,4 +107,8 @@ test("splits long transcripts into equal parts that cover the whole video", () =
   assert.equal(parts[1].from, parts[0].to);
   assert.equal(parts[2].to, 3600);
   assert.equal(splitTranscript(short).length, 1);
+
+  assert.ok(!isTooLong({ title: "", durationSeconds: 3600, segments }));
+  const dense = { start: 0, text: "x".repeat(240_001) };
+  assert.ok(isTooLong({ title: "", durationSeconds: 60, segments: [dense] }));
 });

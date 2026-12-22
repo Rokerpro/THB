@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { generateContent } from "@/lib/generate";
+import { generateContent, isTooLong } from "@/lib/generate";
 import type { Content } from "@/lib/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
     if (error.code === "youtube-busy") console.error("Transcript failed", youtubeId, error.cause);
     return fail(error.code, transcriptStatus[error.code]);
   }
+
+  if (isTooLong(transcript)) return fail("video-too-long", 422);
 
   const { data: claim, error: claimError } = await createAdminClient()
     .rpc("claim_video", { p_youtube_id: youtubeId, p_user_id: auth.claims.sub })
