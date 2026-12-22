@@ -2,7 +2,7 @@
 
 Paste a YouTube tutorial link and get chapters, quizzes and coding tasks at checkpoints.
 
-Early scaffold: the pages and modules are stubs.
+The backend works; the watch page, home page and dashboard are still stubs.
 
 ```bash
 cp .env.example .env.local

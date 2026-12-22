@@ -24,6 +24,9 @@ to its phases.
 - The timer reveals hints; it never fails the user. Skipping warns, never locks.
 - Quiz answers and task solutions are readable by logged-in users (accepted for the MVP;
   revisit before adding scores or leaderboards).
+- Generated task code is checked on the server in QuickJS (`quickjs-emscripten`), not Node `vm`,
+  which is not a security sandbox.
+- Limits: 5 generations per user per 24 hours (in `claim_video`), about 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.
 
@@ -36,7 +39,11 @@ to its phases.
 - The transcript library is used only in `src/lib/transcript.ts`.
 - If the plan is wrong or unclear, say so and propose an alternative before building.
 
-## Open questions
+## Video API
 
-- How to check generated task code on the server: the plan says Node `vm`, which is not a
-  security sandbox. Proposed `quickjs-emscripten`. Ask before building task 2.2.
+- `POST /api/videos` with `{ url }` answers `{ id, status }`. Generation runs after the response:
+  poll `GET /api/videos/[id]` until `status` is `ready` or `failed`. Posting the link again
+  retries a failed video, or one still pending after 10 minutes.
+- Errors are `{ error }`: `not-logged-in`, `invalid-link`, `no-captions`, `unavailable`,
+  `youtube-busy`, `video-too-long`, `rate-limited`, `not-found`.
+- For the UI: `runTests` in `src/lib/runner.ts`, `pickReviewQuestions` in `src/lib/review.ts`.
