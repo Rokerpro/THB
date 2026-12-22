@@ -1,2 +1,11 @@
-// Task 0.2
-export {};
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+
+// Bypasses RLS. Use only for server writes that users are not allowed to make themselves.
+export function createAdminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}

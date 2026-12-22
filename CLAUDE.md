@@ -27,7 +27,7 @@ to its phases.
 ## Rules
 
 - One task at a time, in plan order. Commit after each; don't start the next until it runs.
-- The Anthropic and Supabase service role keys are server only. Secrets go in `.env.local`.
+- The Anthropic and Supabase secret keys are server only. Secrets go in `.env.local`.
 - Validate every Claude response with Zod before saving it.
 - No libraries beyond the stack above without asking.
 - The transcript library is used only in `src/lib/transcript.ts`.
