@@ -1,4 +1,171 @@
-// Task 5.1
-export default function CodingTask() {
-  return null;
+"use client";
+
+import dynamic from "next/dynamic";
+import { type ReactNode, useEffect, useState } from "react";
+import { type CourseTask, formatTime } from "@/lib/course";
+import type { TestResult } from "@/lib/harness";
+import { runTests } from "@/lib/runner";
+import { Hint, hintNames, Icon, LockedRow, TestLine, Track } from "./ui";
+
+const CodeEditor = dynamic(() => import("./CodeEditor"), {
+  ssr: false,
+  loading: () => <p className="p-6 text-muted">Loading the editor…</p>,
+});
+
+export type TaskOutcome = "passed" | "solution shown" | "skipped";
+export type TaskAttempt = { correct: boolean; time_spent_seconds: number; hints_used: number };
+
+const HINT_AT = [0.4, 0.7, 1]; // Share of the estimated time.
+
+export default function CodingTask({
+  title,
+  task,
+  tabs,
+  onAttempt,
+  onDone,
+}: {
+  title: string;
+  task: CourseTask;
+  tabs: ReactNode;
+  onAttempt: (attempt: TaskAttempt) => void; // Called once.
+  onDone: (outcome: TaskOutcome) => void;
+}) {
+  const [code, setCode] = useState(task.starter_code);
+  const [elapsed, setElapsed] = useState(0);
+  const [results, setResults] = useState<TestResult[] | null>(null);
+  const [running, setRunning] = useState(false);
+  const [outcome, setOutcome] = useState<TaskOutcome | null>(null);
+
+  useEffect(() => {
+    if (outcome) return;
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [outcome]);
+
+  const total = task.estimated_minutes * 60;
+  const hintTimes = HINT_AT.map((share) => Math.round(share * total));
+  const shown = hintTimes.filter((at) => elapsed >= at).length;
+  const passedCount = results?.filter((r) => r.passed).length;
+
+  function finish(next: TaskOutcome) {
+    if (outcome) return;
+    setOutcome(next);
+    onAttempt({ correct: next === "passed", time_spent_seconds: elapsed, hints_used: shown });
+  }
+
+  async function run() {
+    setRunning(true);
+    const next = await runTests(code, task.tests);
+    setRunning(false);
+    setResults(next);
+    if (next.every((r) => r.passed)) finish("passed");
+  }
+
+  function skip() {
+    if (!confirm("Skip this task? Writing the code yourself is where most of the learning happens.")) return;
+    finish("skipped");
+    onDone("skipped");
+  }
+
+  return (
+    <>
+      <div className="flex flex-col bg-panel lg:border-r lg:border-line">
+        {tabs}
+        <div className="flex flex-1 flex-col p-6">
+          <h2 className="font-pixel text-[26px] leading-[1.1]">{title}</h2>
+          <p className="mt-3 break-words whitespace-pre-line text-muted">{task.instructions}</p>
+
+          <div className="mt-8 flex items-end justify-between border-t border-line pt-4">
+            <p role="timer" className="font-mono text-4xl leading-none font-medium">
+              {formatTime(elapsed)}
+            </p>
+            <p className="text-sm text-muted">
+              {outcome ? "Timer stopped" : shown < 3 ? `Next hint at ${formatTime(hintTimes[shown])}` : "Take your time"}
+            </p>
+          </div>
+          <Track
+            className="mt-5 [--track-bg:var(--color-panel)]"
+            progress={elapsed / total}
+            marks={HINT_AT.map((at, i) => ({ at, color: i < shown ? "amber" : "muted" }))}
+          />
+
+          <div aria-live="polite" className="mt-5 flex flex-col gap-3">
+            {task.hints.map((hint, i) =>
+              i < shown ? (
+                <Hint key={i} index={i}>
+                  {hint}
+                </Hint>
+              ) : (
+                <LockedRow key={i} label={`Hint ${i + 1}, ${hintNames[i]}`} when={formatTime(hintTimes[i])} />
+              ),
+            )}
+            {outcome ? (
+              <div className="border border-line bg-well p-4">
+                <p className="font-semibold">Solution</p>
+                <pre className="mt-2 overflow-x-auto font-mono text-sm leading-[1.6]">{task.solution_code}</pre>
+              </div>
+            ) : (
+              shown < 3 && <LockedRow label="Solution" when="After hint 3" />
+            )}
+          </div>
+
+          {!outcome && (
+            <button onClick={() => finish("solution shown")} className="btn mt-8 self-start">
+              {shown < 3 ? "Give up and show solution" : "Show solution"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col bg-well">
+        <div className="flex h-12 items-center justify-between bg-panel pr-6">
+          <span className="flex h-full items-center border-t-2 border-amber bg-well px-6 font-mono text-sm">task.js</span>
+          <span className="text-sm text-muted">JavaScript</span>
+        </div>
+        <div className="relative min-h-80 flex-1">
+          <CodeEditor value={code} onChange={setCode} />
+        </div>
+        <div className="border-t border-line bg-panel px-6 py-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 role="status" className="text-lg font-semibold">
+              {results ? `${passedCount} of ${results.length} tests pass` : `${task.tests.length} tests to pass`}
+            </h3>
+            <p className="text-sm text-muted">Runs only in your browser</p>
+          </div>
+          <ul className="mt-3 flex max-h-60 flex-col gap-2 overflow-y-auto">
+            {task.tests.map((test, i) =>
+              results ? (
+                <TestLine
+                  key={i}
+                  passed={results[i].passed}
+                  label={test.description}
+                  error={results[i].error?.replace(/^Error: /, "")}
+                />
+              ) : (
+                <li key={i} className="flex items-center gap-3 text-[15px] text-muted">
+                  <Icon name="box" />
+                  {test.description}
+                </li>
+              ),
+            )}
+          </ul>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button disabled={running} onClick={run} className={`btn ${outcome ? "" : "btn-primary"}`}>
+              <Icon name="play" />
+              {running ? "Running…" : "Run tests"}
+            </button>
+            {outcome ? (
+              <button onClick={() => onDone(outcome)} className="btn btn-primary">
+                Continue
+              </button>
+            ) : (
+              <button onClick={skip} className="btn">
+                Skip task
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }

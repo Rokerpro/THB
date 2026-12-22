@@ -19,7 +19,7 @@ function credentials(formData: FormData) {
 export async function signIn(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(credentials(formData));
-  redirect(error ? "/login?message=signin-failed" : "/");
+  redirect(error ? "/login?message=signin-failed" : "/dashboard");
 }
 
 export async function signUp(formData: FormData) {
@@ -38,4 +38,10 @@ export async function signInWithGoogle() {
     options: { redirectTo: await callbackUrl() },
   });
   redirect(error ? "/login?message=google-failed" : data.url);
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login");
 }

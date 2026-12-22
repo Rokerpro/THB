@@ -1,3 +1,83 @@
-export default function WatchPage() {
-  return <main className="p-8">Player: not built yet (task 3.1).</main>;
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import CourseStatus from "@/components/CourseStatus";
+import Header from "@/components/Header";
+import WatchView from "@/components/WatchView";
+import type { Attempt, CourseChapter, CourseTask, Question } from "@/lib/course";
+import { createClient } from "@/lib/supabase/server";
+
+type WithAttempts<T> = T & { attempts: Attempt[] };
+
+type Video = {
+  id: string;
+  youtube_id: string;
+  title: string | null;
+  duration_seconds: number | null;
+  status: "pending" | "ready" | "failed";
+  progress: { current_chapter: number }[];
+  chapters: (Omit<CourseChapter, "questions" | "tasks"> & {
+    questions: WithAttempts<Question>[];
+    tasks: WithAttempts<CourseTask> | null;
+  })[];
+};
+
+async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth) redirect("/login");
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  // RLS limits progress and attempts to the user's own rows.
+  const { data: video, error } = await supabase
+    .from("videos")
+    .select(
+      `id, youtube_id, title, duration_seconds, status,
+       progress (current_chapter),
+       chapters (
+         id, title, summary, start_seconds, end_seconds, checkpoint_seconds,
+         questions (id, prompt, options, correct_index, explanation,
+           attempts (question_id, task_id, correct, created_at)),
+         tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints,
+           attempts (question_id, task_id, correct, created_at))
+       )`,
+    )
+    .eq("id", id)
+    .order("position", { referencedTable: "chapters" })
+    .order("id", { referencedTable: "chapters.questions" })
+    .maybeSingle<Video>();
+  if (error) throw error;
+  if (!video) notFound();
+
+  const ready = video.status === "ready" && video.chapters.length > 0;
+  return (
+    <>
+      <Header title={video.title} />
+      {ready ? (
+        <WatchView
+          key={video.id}
+          videoId={video.id}
+          youtubeId={video.youtube_id}
+          duration={video.duration_seconds || video.chapters[video.chapters.length - 1].end_seconds}
+          chapters={video.chapters}
+          savedChapter={video.progress[0]?.current_chapter ?? 0}
+          savedAttempts={video.chapters.flatMap((c) => [
+            ...c.questions.flatMap((q) => q.attempts),
+            ...(c.tasks?.attempts ?? []),
+          ])}
+        />
+      ) : (
+        <CourseStatus id={video.id} youtubeId={video.youtube_id} failed={video.status !== "pending"} />
+      )}
+    </>
+  );
+}
+
+export default function WatchPage({ params }: PageProps<"/watch/[id]">) {
+  return (
+    <Suspense fallback={<Header />}>
+      <Course params={params} />
+    </Suspense>
+  );
 }

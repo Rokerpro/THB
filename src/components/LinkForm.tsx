@@ -1,0 +1,82 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { Icon } from "./ui";
+
+const errors: Record<string, string> = {
+  "invalid-link": "That is not a link to a YouTube video.",
+  "no-captions": "This video has no captions. Try one that does.",
+  unavailable: "This video is private, deleted or not available.",
+  "youtube-busy": "YouTube did not answer. Try again in a few minutes.",
+  "video-too-long": "This video is too long. Try one under about 3 hours.",
+  "rate-limited": "You can build 5 courses a day. Try again tomorrow.",
+};
+
+// Asks for a course. Answers its id, or a message to show.
+export async function requestCourse(url: string): Promise<{ id: string } | { error: string }> {
+  try {
+    const response = await fetch("/api/videos", { method: "POST", body: JSON.stringify({ url }) });
+    const body = await response.json();
+    if (response.ok) return { id: body.id };
+    if (response.status === 401) return { error: "not-logged-in" };
+    return { error: errors[body.error] ?? "Something went wrong. Try again." };
+  } catch {
+    return { error: "Something went wrong. Check your connection and try again." };
+  }
+}
+
+export default function LinkForm() {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, startTransition] = useTransition();
+
+  function submit(formData: FormData) {
+    startTransition(async () => {
+      setError("");
+      const result = await requestCourse(String(formData.get("url")));
+      if ("error" in result) {
+        if (result.error === "not-logged-in") router.push("/login");
+        else startTransition(() => setError(result.error));
+        return;
+      }
+      // Puts the video on the user's dashboard, and keeps the progress they already have.
+      const { error: saveError } = await createClient()
+        .from("progress")
+        .upsert({ video_id: result.id }, { onConflict: "user_id,video_id", ignoreDuplicates: true });
+      if (saveError) console.error("Could not add the video to the dashboard", saveError);
+      startTransition(() => router.push(`/watch/${result.id}`));
+    });
+  }
+
+  return (
+    <form
+      className="min-w-0"
+      onSubmit={(event) => {
+        event.preventDefault(); // Not a form action, because React would clear the link on an error.
+        submit(new FormData(event.currentTarget));
+      }}
+    >
+      <div className="flex items-center gap-3 border border-muted bg-well p-[5px] pl-[17px] focus-within:border-amber">
+        <Icon name="link" className="text-muted" />
+        <input
+          name="url"
+          required
+          maxLength={2000}
+          inputMode="url"
+          autoComplete="off"
+          aria-label="YouTube link"
+          placeholder="YouTube link"
+          className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+        />
+        <button disabled={busy} className="btn btn-primary shrink-0 px-3.5">
+          {busy ? "Checking…" : "Build my course"}
+        </button>
+      </div>
+      <p role="alert" className="mt-2 text-fail empty:hidden">
+        {error}
+      </p>
+    </form>
+  );
+}

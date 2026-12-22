@@ -47,3 +47,12 @@ to its phases.
 - Errors are `{ error }`: `not-logged-in`, `invalid-link`, `no-captions`, `unavailable`,
   `youtube-busy`, `video-too-long`, `rate-limited`, `not-found`.
 - For the UI: `runTests` in `src/lib/runner.ts`, `pickReviewQuestions` in `src/lib/review.ts`.
+
+## Frontend
+
+- The design is the "THB" boards in the Penpot file (dark, pixel style). Boards 01 to 07 are an older
+  style; login, dashboard and building follow their layout in the THB style.
+- Colors are tokens in `globals.css`. Icons, logo and the pixel track are in `src/components/ui.tsx`.
+- `progress.current_chapter` is the first chapter with an open checkpoint. Skipping also moves it on.
+  `LinkForm` creates the `progress` row, and the dashboard lists those rows.
+- Checkpoint timing rules are in `src/lib/course.ts`.

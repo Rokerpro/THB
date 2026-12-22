@@ -1,4 +1,163 @@
-// Task 4.4
-export default function CheckpointPanel() {
-  return null;
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import type { CourseChapter, Question } from "@/lib/course";
+import CodingTask, { type TaskAttempt, type TaskOutcome } from "./CodingTask";
+import Quiz, { type QuizQuestion } from "./Quiz";
+import { Icon, type Step, StepTabs } from "./ui";
+
+export default function CheckpointPanel({
+  chapter,
+  number,
+  last,
+  review,
+  youtubeId,
+  onAnswer,
+  onTaskAttempt,
+  onFinish,
+  onContinue,
+  onSkip,
+  onRewatch,
+}: {
+  chapter: CourseChapter;
+  number: number;
+  last: boolean;
+  review: QuizQuestion[];
+  youtubeId: string;
+  onAnswer: (question: Question, correct: boolean) => void;
+  onTaskAttempt: (attempt: TaskAttempt) => void;
+  onFinish: () => void; // Every step is done. The results are on screen until onContinue.
+  onContinue: () => void;
+  onSkip: () => void;
+  onRewatch: () => void;
+}) {
+  const steps: Step[] = [
+    ...(review.length ? (["review"] as const) : []),
+    "quiz",
+    ...(chapter.tasks ? (["code"] as const) : []),
+  ];
+  const [step, setStep] = useState<Step | "done">(steps[0]);
+  const [answers, setAnswers] = useState<Record<"review" | "quiz", boolean[]>>({ review: [], quiz: [] });
+  const [outcome, setOutcome] = useState<TaskOutcome | null>(null);
+
+  function next() {
+    const following = steps.at(steps.indexOf(step as Step) + 1) ?? "done";
+    setStep(following);
+    if (following === "done") onFinish();
+  }
+
+  const tabs = <StepTabs steps={steps} current={step} />;
+  const score = (kind: "review" | "quiz") => {
+    const list = answers[kind];
+    const right = `${list.filter(Boolean).length} of ${list.length} right`;
+    return step === kind ? (list.length ? `${right} so far` : "Now") : list.length ? right : "Up next";
+  };
+  const frame = "grid border border-line lg:min-h-[704px] lg:grid-cols-[400px_minmax(0,1fr)]";
+
+  if (step === "code") {
+    return (
+      <section aria-label={`Chapter ${number} checkpoint`} className={frame}>
+        <CodingTask
+          title={chapter.title}
+          task={chapter.tasks!}
+          tabs={tabs}
+          onAttempt={onTaskAttempt}
+          onDone={(result) => {
+            setOutcome(result);
+            next();
+          }}
+        />
+      </section>
+    );
+  }
+
+  const rows = steps.map((s) => [s, s === "code" ? (outcome ?? "Up next") : score(s)] as const);
+  return (
+    <section aria-label={`Chapter ${number} checkpoint`} className={frame}>
+      <div className="flex flex-col bg-panel lg:border-r lg:border-line">
+        {tabs}
+        <div className="flex flex-1 flex-col p-6">
+          <Image
+            src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`}
+            alt=""
+            width={320}
+            height={180}
+            unoptimized
+            className="hidden w-full border border-line lg:block"
+          />
+          <p className="font-semibold lg:mt-5">{chapter.title}</p>
+          <p className="mt-1 text-[15px] text-muted">{chapter.summary}</p>
+          {step !== "done" && (
+            <button onClick={onRewatch} className="btn mt-6 self-start">
+              <Icon name="back" />
+              Rewatch chapter
+            </button>
+          )}
+          <dl className="mt-7 flex flex-col gap-2.5 border-t border-line pt-5 text-[15px]">
+            {rows.map(([name, value]) => (
+              <div key={name} className="flex justify-between">
+                <dt className={`capitalize ${value === "Up next" ? "text-muted" : ""}`}>{name}</dt>
+                <dd className="text-muted first-letter:uppercase">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {step !== "done" && (
+            <button onClick={onSkip} className="btn mt-9 self-start lg:mt-auto">
+              Skip checkpoint
+            </button>
+          )}
+        </div>
+      </div>
+      {step === "done" ? (
+        <Results number={number} last={last} rows={rows} onContinue={onContinue} />
+      ) : (
+        <Quiz
+          key={step}
+          questions={step === "review" ? review : chapter.questions}
+          answers={answers[step]}
+          comesBack={!last}
+          onAnswer={(question, correct) => {
+            setAnswers({ ...answers, [step]: [...answers[step], correct] });
+            onAnswer(question, correct);
+          }}
+          onDone={next}
+        />
+      )}
+    </section>
+  );
+}
+
+function Results({
+  number,
+  last,
+  rows,
+  onContinue,
+}: {
+  number: number;
+  last: boolean;
+  rows: (readonly [Step, string])[];
+  onContinue: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <div className="flex flex-col items-start justify-center bg-well px-5 py-10 sm:px-14">
+      <h2 ref={heading} tabIndex={-1} className="font-pixel text-4xl outline-none sm:text-[44px]">
+        {last ? "Course finished" : `Chapter ${number} done`}
+      </h2>
+      <dl className="mt-6 w-full max-w-md">
+        {rows.map(([name, value]) => (
+          <div key={name} className="flex justify-between border-t border-line py-3">
+            <dt className="font-semibold capitalize">{name}</dt>
+            <dd className="text-muted first-letter:uppercase">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <button onClick={onContinue} className="btn btn-primary mt-6">
+        <Icon name="play" />
+        {last ? "Back to the video" : "Continue video"}
+      </button>
+    </div>
+  );
 }
