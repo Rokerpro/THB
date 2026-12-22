@@ -4,7 +4,7 @@ import type { Task } from "./schema.ts";
 import { findTaskProblem, runInSandbox } from "./verify.ts";
 
 const passes = async (code: string, testCode: string) =>
-  (await runInSandbox(code, [{ code: testCode }], 300))[0].passed;
+  (await runInSandbox(code, [{ code: testCode }], 500))[0].passed;
 
 const task: Task = {
   instructions: "Write add(a, b)",
@@ -41,13 +41,19 @@ test("compares values deeply", async () => {
 });
 
 test("contains code that hangs, floods memory, quits early or looks for Node", async () => {
-  assert.ok(!(await passes("while (true) {}", "")));
-  assert.ok(!(await passes("await null; while (true) {}", "")));
-  assert.ok(!(await passes("await new Promise(() => {});", "")));
-  assert.ok(!(await passes("const a = []; while (true) a.push('x'.repeat(1e6) + a.length);", "")));
-  assert.ok(!(await passes("const f = () => f(); f();", "")));
-  assert.ok(!(await passes("return;", "assert(false);")));
-  assert.ok(!(await passes("syntax error", "")));
+  const bad: [code: string, testCode: string][] = [
+    ["while (true) {}", ""],
+    ["await null; while (true) {}", ""],
+    ["Array.prototype.includes.call({ length: 9e15 }, 1);", ""], // QuickJS cannot interrupt this.
+    ["await new Promise(() => {});", ""],
+    ["const a = []; while (true) a.push('x'.repeat(1e6) + a.length);", ""],
+    ["const f = () => f(); f();", ""],
+    ["return;", "assert(false);"],
+    ["syntax error", ""],
+  ];
+  const results = await Promise.all(bad.map((args) => passes(...args)));
+  assert.deepEqual(results, bad.map(() => false));
+
   assert.ok(
     await passes("", `
       for (const name of ["process", "require", "fetch", "Buffer"]) assert(!(name in globalThis), name);

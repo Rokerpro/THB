@@ -37,6 +37,7 @@ export const contentSchema = z.object({
   chapters: z
     .array(chapterSchema)
     .min(1)
+    .max(20) // Per part of the transcript. Each chapter can cost two more Claude calls.
     .refine((all) => all.every((c, i) => i === 0 || c.start_seconds >= all[i - 1].end_seconds), {
       message: "chapters must be in order and not overlap",
     }),

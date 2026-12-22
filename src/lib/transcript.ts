@@ -40,10 +40,12 @@ export async function fetchTranscript(youtubeId: string): Promise<Transcript> {
     return {
       title: videoDetails.title,
       durationSeconds: videoDetails.lengthSeconds,
-      segments: segments.map((s) => ({
-        start: Math.floor(s.offset),
-        text: decodeEntities(s.text).replace(/\s+/g, " ").trim(),
-      })),
+      segments: segments
+        .map((s) => ({
+          start: Math.floor(s.offset),
+          text: decodeEntities(s.text).replace(/\s+/g, " ").trim(),
+        }))
+        .filter((s) => s.text),
     };
   } catch (error) {
     if (

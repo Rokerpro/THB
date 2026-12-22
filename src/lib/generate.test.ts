@@ -102,13 +102,17 @@ test("splits long transcripts into equal parts that cover the whole video", () =
   const segments = Array.from({ length: 700 }, (_, i) => ({ start: i * 5, text: "x".repeat(100) }));
   const parts = splitTranscript({ title: "", durationSeconds: 3600, segments });
   assert.deepEqual(parts.flatMap((p) => p.segments), segments);
-  assert.deepEqual(parts.map((p) => p.segments.length), [234, 233, 233]);
+  assert.equal(parts.length, 3);
+  assert.ok(parts.every((p) => Math.abs(p.segments.length - 233) <= 3));
   assert.equal(parts[0].from, 0);
   assert.equal(parts[1].from, parts[0].to);
   assert.equal(parts[2].to, 3600);
   assert.equal(splitTranscript(short).length, 1);
 
   assert.ok(!isTooLong({ title: "", durationSeconds: 3600, segments }));
+  // Timestamps are sent too, so many tiny segments also count.
+  const tiny = Array.from({ length: 50_000 }, () => ({ start: 1, text: "a" }));
+  assert.ok(isTooLong({ title: "", durationSeconds: 60, segments: tiny }));
   const dense = { start: 0, text: "x".repeat(240_001) };
   assert.ok(isTooLong({ title: "", durationSeconds: 60, segments: [dense] }));
 });

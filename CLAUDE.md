@@ -25,8 +25,8 @@ to its phases.
 - Quiz answers and task solutions are readable by logged-in users (accepted for the MVP;
   revisit before adding scores or leaderboards).
 - Generated task code is checked on the server in QuickJS (`quickjs-emscripten`), not Node `vm`,
-  which is not a security sandbox.
-- Limits: 5 generations per user per 24 hours (in `claim_video`), about 4 hours of speech per video.
+  which is not a security sandbox. It runs in a worker thread, so a hung check can be killed.
+- Limits: 5 generations per user per 24 hours (in `claim_video`), about 3 to 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.
 

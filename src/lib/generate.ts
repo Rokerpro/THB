@@ -8,7 +8,7 @@ import { findTaskProblem } from "./verify.ts";
 // About half an hour of speech. Parts run in parallel, so this bounds the total time.
 const PART_CHARS = 30_000;
 
-// 8 parts, about 4 hours of speech. Every part is a paid call, so this bounds the cost of one video.
+// 8 parts, about 3 to 4 hours of speech. Every part is a paid call, so this bounds the cost of one video.
 const MAX_CHARS = 8 * PART_CHARS;
 
 const SYSTEM = `You turn a programming tutorial's transcript into chapters with checkpoints, where the learner stops watching and practises.
@@ -31,7 +31,9 @@ Rules for coding tasks:
 - instructions say exactly which names to define and what they do, so that a correct answer passes the tests.
 - hints: the first names the concept, the second gives the approach, the third is a near-answer. None contains the full solution.`;
 
-const countChars = (segments: Segment[]) => segments.reduce((sum, s) => sum + s.text.length, 0);
+const toLine = (s: Segment) => `[${s.start}] ${s.text}\n`;
+
+const countChars = (segments: Segment[]) => segments.reduce((sum, s) => sum + toLine(s).length, 0);
 
 export const isTooLong = ({ segments }: Transcript) => countChars(segments) > MAX_CHARS;
 
@@ -46,7 +48,7 @@ export function splitTranscript({ segments, durationSeconds }: Transcript): Part
   for (const segment of segments) {
     if (seen >= size * groups.length) groups.push([]);
     groups[groups.length - 1].push(segment);
-    seen += segment.text.length;
+    seen += toLine(segment).length;
   }
   return groups.map((group, i) => ({
     from: i === 0 ? 0 : group[0].start,
@@ -89,7 +91,6 @@ function generatePart(client: Anthropic, title: string, { from, to, segments }: 
     ({ chapters }) => chapters[0].start_seconds >= from && chapters[chapters.length - 1].end_seconds <= to,
     { message: "chapters must be inside the given time range" },
   );
-  const lines = segments.map((s) => `[${s.start}] ${s.text}`).join("\n");
   return ask(
     client,
     schema,
@@ -97,8 +98,7 @@ function generatePart(client: Anthropic, title: string, { from, to, segments }: 
 This transcript covers seconds ${from} to ${to} of the video. All chapter times must be in this range. Each line starts with its time in seconds.
 
 <transcript>
-${lines}
-</transcript>`,
+${segments.map(toLine).join("")}</transcript>`,
   );
 }
 
