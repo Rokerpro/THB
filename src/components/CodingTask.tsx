@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type CourseTask, formatTime } from "@/lib/course";
 import type { TestResult } from "@/lib/harness";
-import { runTests } from "@/lib/runner";
+import { loadPython, runTests } from "@/lib/runner";
 import SkipButton from "./SkipButton";
 import { Hint, hintNames, Icon, LockedRow, TestLine, Track } from "./ui";
 
@@ -17,6 +17,11 @@ export type TaskOutcome = "passed" | "solution shown" | "skipped";
 export type TaskAttempt = { correct: boolean; time_spent_seconds: number; hints_used: number };
 
 const HINT_AT = [0.4, 0.7, 1]; // Share of the estimated time.
+
+const LANGUAGES = {
+  javascript: { name: "JavaScript", file: "task.js" },
+  python: { name: "Python", file: "task.py" },
+};
 
 export default function CodingTask({
   title,
@@ -43,6 +48,10 @@ export default function CodingTask({
     return () => clearInterval(timer);
   }, [outcome]);
 
+  useEffect(() => {
+    if (task.language === "python") loadPython();
+  }, [task.language]);
+
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []); // The quiz button that led here is gone.
 
@@ -60,7 +69,7 @@ export default function CodingTask({
   async function run() {
     if (running) return;
     setRunning(true);
-    const next = await runTests(code, task.tests);
+    const next = await runTests(code, task.tests, task.language);
     setRunning(false);
     setResults(next);
     if (next.every((r) => r.passed)) finish("passed");
@@ -123,11 +132,11 @@ export default function CodingTask({
 
       <div className="flex min-w-0 flex-col bg-well">
         <div className="flex h-12 items-center justify-between bg-panel pr-6">
-          <span className="flex h-full items-center border-t-2 border-amber bg-well px-6 font-mono text-sm">task.js</span>
-          <span className="text-sm text-muted">JavaScript</span>
+          <span className="flex h-full items-center border-t-2 border-amber bg-well px-6 font-mono text-sm">{LANGUAGES[task.language].file}</span>
+          <span className="text-sm text-muted">{LANGUAGES[task.language].name}</span>
         </div>
         <div className="relative min-h-80 flex-1">
-          <CodeEditor value={code} onChange={setCode} onRun={run} />
+          <CodeEditor value={code} language={task.language} onChange={setCode} onRun={run} />
         </div>
         <div className="border-t border-line bg-panel px-6 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
