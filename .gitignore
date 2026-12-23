@@ -46,3 +46,6 @@ next-env.d.ts
 
 # supabase cli scratch data
 /supabase/.temp/
+
+# python for checking tasks, downloaded by scripts/fetch-python.mjs
+/vendor/

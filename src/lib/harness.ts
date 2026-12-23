@@ -42,3 +42,30 @@ export function buildScript(code: string, tests: { code: string }[]): string {
   return results;
 })()`;
 }
+
+// The same for Python. It leaves the results as JSON in __result: the runner decides how to read it.
+// shortcut: no await in Python tests, add an event loop when async tutorials matter.
+export function buildPythonScript(code: string, tests: { code: string }[]): string {
+  // A JSON string or list of strings is also a valid Python literal.
+  return `import contextlib as __contextlib, io as __io, json as __json
+
+def __harness(code, tests):
+    def assert_equal(actual, expected):
+        if not actual == expected:
+            raise AssertionError(f"Expected {expected!r} but got {actual!r}")
+
+    results = []
+    for test in tests:
+        scope = {"__name__": "__main__", "assert_equal": assert_equal}
+        try:
+            with __contextlib.redirect_stdout(__io.StringIO()):
+                exec(compile(code, "task.py", "exec"), scope)
+                exec(compile(test, "test", "exec"), scope)
+            results.append({"passed": True})
+        except BaseException as error:
+            results.append({"passed": False, "error": f"{type(error).__name__}: {error}"[:2000]})
+    return __json.dumps(results)
+
+__result = __harness(${JSON.stringify(code)}, ${JSON.stringify(tests.map((t) => t.code))})
+`;
+}

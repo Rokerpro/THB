@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.*"],
   cacheComponents: true,
   partialPrefetching: true,
+  // Python for checking tasks is read from disk, so the build must ship it with the route.
+  outputFileTracingIncludes: { "/api/videos": ["./vendor/python/**/*"] },
   turbopack: {
     rules: {
       "*.css": {

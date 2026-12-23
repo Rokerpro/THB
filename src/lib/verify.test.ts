@@ -61,3 +61,46 @@ test("contains code that hangs, floods memory, quits early or looks for Node", a
       assert(outer === globalThis && !outer.process);`),
   );
 });
+
+const python = async (code: string, ...tests: string[]) =>
+  runInSandbox(code, tests.map((code) => ({ code })), 15_000, "python");
+
+test("checks Python tasks, with a fresh copy of the code for every test", async () => {
+  const good: Task = {
+    ...task,
+    starter_code: "def add(a, b):\n    pass",
+    solution_code: "def add(a, b):\n    print('noise')\n    return a + b",
+    tests: [{ description: "adds", code: "assert_equal(add(1, 2), 3)" }],
+  };
+  assert.equal(await findTaskProblem(good, "python"), null);
+  assert.match(
+    (await findTaskProblem({ ...good, solution_code: "def add(a, b): return 4" }, "python"))!,
+    /Expected 3 but got 4/,
+  );
+  assert.deepEqual(await python("seen = []", "seen.append(1); assert seen == [1]", "assert seen == []"), [
+    { passed: true },
+    { passed: true },
+  ]);
+});
+
+test("contains Python that looks outside, floods memory or hangs", async () => {
+  const [outside] = await python(
+    "import os, sys",
+    `
+assert "js" not in sys.modules
+for path in ["/etc/passwd", "/../../etc/passwd"]:
+    assert not os.path.exists(path), path
+assert list(os.environ) == ["PYTHONHOME"]
+for action in [lambda: __import__("js"), lambda: open("/lib/python3.14/new.py", "w"),
+               lambda: os.symlink("/etc/passwd", "/lib/python3.14/link"), lambda: os.system("ls"),
+               lambda: bytearray(10**9)]:
+    try:
+        action()
+    except BaseException:
+        continue
+    raise AssertionError("allowed")
+`,
+  );
+  assert.deepEqual(outside, { passed: true });
+  assert.ok(!(await runInSandbox("while True: pass", [{ code: "" }], 3000, "python"))[0].passed);
+});
