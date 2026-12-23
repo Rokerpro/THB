@@ -51,19 +51,18 @@ function loadApi() {
 
 export default function Player({
   youtubeId,
-  start,
+  position,
   playerRef,
   onTick,
   onError,
 }: {
   youtubeId: string;
-  start: number;
+  position: RefObject<number>; // Seconds. Set it with every seek: the player ignores seeks until it is ready.
   playerRef: RefObject<YouTubePlayer | null>; // Null until the player is ready.
   onTick: (from: number, to: number, ended: boolean) => void;
   onError: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const last = useRef(start);
   const tick = useEffectEvent(onTick);
   const fail = useEffectEvent(onError);
 
@@ -78,20 +77,22 @@ export default function Player({
     loadApi().then(
       (YT) => {
         if (gone) return;
+        const start = Math.floor(position.current);
         player = new YT.Player(target, {
           videoId: youtubeId,
           width: "100%",
           height: "100%",
-          playerVars: { start: Math.floor(last.current), rel: 0, playsinline: 1 },
+          playerVars: { start, rel: 0, playsinline: 1 },
           events: {
             onReady({ target: ready }) {
               if (gone) return;
               playerRef.current = ready;
+              if (Math.floor(position.current) !== start) ready.seekTo(position.current, true);
               timer = setInterval(() => {
                 // 0 until the video first plays, even if it will start later.
-                const now = ready.getCurrentTime() || last.current;
-                const from = last.current;
-                last.current = now;
+                const now = ready.getCurrentTime() || position.current;
+                const from = position.current;
+                position.current = now;
                 tick(from, now, ready.getPlayerState() === ENDED);
               }, 250);
             },
@@ -110,7 +111,7 @@ export default function Player({
       player?.destroy();
       container.replaceChildren();
     };
-  }, [youtubeId, playerRef]);
+  }, [youtubeId, playerRef, position]);
 
   return <div ref={box} className="aspect-video w-full border border-line bg-well" />;
 }

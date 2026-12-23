@@ -37,6 +37,7 @@ export default function WatchView({
   const [supabase] = useState(createClient);
   const player = useRef<YouTubePlayer>(null);
   const [start] = useState(() => resumeSeconds(chapters, savedChapter));
+  const position = useRef(start);
   const [time, setTime] = useState(start);
   const [current, setCurrent] = useState(savedChapter); // First chapter with an open checkpoint.
   const [attempts, setAttempts] = useState(savedAttempts);
@@ -80,6 +81,7 @@ export default function WatchView({
   }
 
   function seek(seconds: number) {
+    position.current = seconds;
     player.current?.seekTo(seconds, true);
     setTime(seconds);
   }
@@ -202,7 +204,7 @@ export default function WatchView({
             )}
             <Player
               youtubeId={youtubeId}
-              start={start}
+              position={position}
               playerRef={player}
               onTick={onTick}
               onError={() => setPlayerFailed(true)}
