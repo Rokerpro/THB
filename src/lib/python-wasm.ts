@@ -68,7 +68,7 @@ function restrict(wasi: Record<string, Call>, memory: () => ArrayBuffer) {
   const open = wasi.path_open as unknown as (...args: unknown[]) => number;
   calls.path_open = (...args: unknown[]) => {
     const [oflags, rights] = [args[4] as number, args[5] as bigint];
-    if (oflags & (1 | 8) || rights & (1n << 6n)) return EROFS; // Create, truncate or write.
+    if (oflags & (1 | 8) || rights & BigInt(1 << 6)) return EROFS; // Create, truncate or write.
     // Files left open by a killed thread are never closed, so their number is limited.
     if (++opens > MAX_OPENS) return EMFILE;
     return open(...args);
@@ -108,13 +108,12 @@ export async function runPython(script: string, ready: () => void): Promise<unkn
     preopens: { "/lib": path.join(dir, "lib") },
     returnOnExit: true,
   });
-  let instance: WebAssembly.Instance;
   const imports = wasi.getImportObject() as { wasi_snapshot_preview1: Record<string, Call> };
   const { calls, output } = restrict(
     imports.wasi_snapshot_preview1,
     () => (instance.exports.memory as WebAssembly.Memory).buffer,
   );
-  instance = await WebAssembly.instantiate(python, { wasi_snapshot_preview1: calls });
+  const instance = await WebAssembly.instantiate(python, { wasi_snapshot_preview1: calls });
   wasi.start(instance);
   imports.wasi_snapshot_preview1.fd_close(...([3] as never[])); // Stays open otherwise.
   // shortcut: a run killed for time still leaves it open, move Python to a child process if timeouts pile up.
