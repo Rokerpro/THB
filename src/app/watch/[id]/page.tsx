@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import WatchView from "@/components/WatchView";
 import type { Attempt, CourseChapter, CourseTask, Question } from "@/lib/course";
 import { createClient } from "@/lib/supabase/server";
+import { fetchVideoInfo } from "@/lib/video-info";
 
 type WithAttempts<T> = T & { attempts: Attempt[] };
 
@@ -51,6 +52,8 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
   if (!video) notFound();
 
   const ready = video.status === "ready" && video.chapters.length > 0;
+  // A video still being built has no saved title yet.
+  const info = video.status === "pending" ? await fetchVideoInfo(video.youtube_id) : null;
   return (
     <>
       <Header title={video.title} />
@@ -68,7 +71,12 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
           ])}
         />
       ) : (
-        <CourseStatus id={video.id} youtubeId={video.youtube_id} failed={video.status !== "pending"} />
+        <CourseStatus
+          id={video.id}
+          youtubeId={video.youtube_id}
+          failed={video.status !== "pending"}
+          info={info}
+        />
       )}
     </>
   );

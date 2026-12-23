@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { requestCourse } from "./LinkForm";
-import { Icon } from "./ui";
+import { Icon, Thumbnail } from "./ui";
 
 const steps = [
   "Read the transcript",
@@ -15,7 +15,9 @@ const steps = [
 // A run that is still pending after 10 minutes is dead; asking again restarts it.
 const STUCK_MS = 10 * 60 * 1000;
 
-export default function CourseStatus({ id, youtubeId, failed }: { id: string; youtubeId: string; failed: boolean }) {
+type Props = { id: string; youtubeId: string; failed: boolean; info: { title: string; channel: string } | null };
+
+export default function CourseStatus({ id, youtubeId, failed, info }: Props) {
   const router = useRouter();
   const [stuck, setStuck] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,11 +81,22 @@ export default function CourseStatus({ id, youtubeId, failed }: { id: string; yo
                   : "This can take a few minutes. You can leave this page: the course will be under Your videos. The next person to paste this video gets it straight away."}
               </p>
             </div>
-            <div className="border border-line bg-panel p-6">
-              <p className="font-semibold">Captions can be auto-generated</p>
-              <p className="mt-1.5 text-[15px] text-muted">
-                Then some words may be wrong, so a question might be too. You can skip any checkpoint that looks off.
-              </p>
+            <div className="flex flex-col gap-6">
+              <div className="border border-line bg-panel">
+                <Thumbnail youtubeId={youtubeId} />
+                {info && (
+                  <div className="p-6">
+                    <p className="text-lg font-semibold">{info.title}</p>
+                    <p className="mt-2 text-sm text-muted">{info.channel}</p>
+                  </div>
+                )}
+              </div>
+              <div className="border border-line bg-panel p-6">
+                <p className="font-semibold">Captions can be auto-generated</p>
+                <p className="mt-1.5 text-[15px] text-muted">
+                  Then some words may be wrong, so a question might be too. You can skip any checkpoint that looks off.
+                </p>
+              </div>
             </div>
           </div>
         </>

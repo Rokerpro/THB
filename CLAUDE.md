@@ -57,3 +57,5 @@ to its phases.
 - `progress.current_chapter` is the first chapter with an open checkpoint. Skipping also moves it on.
   `LinkForm` creates the `progress` row, and the dashboard lists those rows.
 - Checkpoint timing rules are in `src/lib/course.ts`.
+- A link to a video that is not built yet goes to `/confirm?v=ID` first (board "THB 05"). Title and channel
+  come from YouTube oEmbed (`src/lib/video-info.ts`), since `videos.title` is empty until generation ends.

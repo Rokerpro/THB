@@ -145,3 +145,14 @@ export function TestLine({ passed, label, error }: { passed: boolean; label: str
     </li>
   );
 }
+
+export function Thumbnail({ youtubeId, className = "" }: { youtubeId: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- YouTube already serves it small.
+    <img
+      src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+      alt=""
+      className={`aspect-video w-full bg-well object-cover ${className}`}
+    />
+  );
+}

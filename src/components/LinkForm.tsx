@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { extractYoutubeId } from "@/lib/youtube-id";
 import { Icon } from "./ui";
 
 const errors: Record<string, string> = {
@@ -27,6 +28,18 @@ export async function requestCourse(url: string): Promise<{ id: string } | { err
   }
 }
 
+// Asks for the course and puts it on the user's dashboard, keeping the progress they already have.
+export async function startCourse(url: string) {
+  const result = await requestCourse(url);
+  if ("id" in result) {
+    const { error } = await createClient()
+      .from("progress")
+      .upsert({ video_id: result.id }, { onConflict: "user_id,video_id", ignoreDuplicates: true });
+    if (error) console.error("Could not add the video to the dashboard", error);
+  }
+  return result;
+}
+
 // A guest's link, kept while they log in. Not in the URL, because the login leaves this site.
 const SAVED_LINK = "thb-link";
 
@@ -45,22 +58,39 @@ export default function LinkForm() {
     startTransition(async () => {
       setError("");
       const url = String(formData.get("url"));
-      const result = await requestCourse(url);
+      const youtubeId = extractYoutubeId(url);
+      if (!youtubeId) return startTransition(() => setError(errors["invalid-link"]));
+
+      const supabase = createClient();
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return logIn(url);
+
+      // A course that is already built costs nothing, so it opens without asking.
+      const { data: built } = await supabase
+        .from("videos")
+        .select("id")
+        .eq("youtube_id", youtubeId)
+        .eq("status", "ready")
+        .maybeSingle();
+      if (!built) {
+        localStorage.removeItem(SAVED_LINK);
+        return startTransition(() => router.push(`/confirm?v=${youtubeId}`));
+      }
+
+      const result = await startCourse(url);
       if ("error" in result) {
-        if (result.error === "not-logged-in") {
-          localStorage.setItem(SAVED_LINK, url);
-          router.push("/login");
-        } else startTransition(() => setError(result.error));
+        if (result.error === "not-logged-in") logIn(url);
+        else startTransition(() => setError(result.error));
         return;
       }
       localStorage.removeItem(SAVED_LINK);
-      // Puts the video on the user's dashboard, and keeps the progress they already have.
-      const { error: saveError } = await createClient()
-        .from("progress")
-        .upsert({ video_id: result.id }, { onConflict: "user_id,video_id", ignoreDuplicates: true });
-      if (saveError) console.error("Could not add the video to the dashboard", saveError);
       startTransition(() => router.push(`/watch/${result.id}`));
     });
+  }
+
+  function logIn(url: string) {
+    localStorage.setItem(SAVED_LINK, url);
+    router.push("/login");
   }
 
   return (
