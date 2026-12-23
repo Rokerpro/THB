@@ -40,7 +40,7 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
          id, title, summary, start_seconds, end_seconds, checkpoint_seconds,
          questions (id, prompt, options, correct_index, explanation,
            attempts (question_id, task_id, correct, created_at)),
-         tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints,
+         tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints, language,
            attempts (question_id, task_id, correct, created_at))
        )`,
     )

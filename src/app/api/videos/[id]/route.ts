@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/vide
            chapters (
              id, position, title, summary, start_seconds, end_seconds, checkpoint_seconds,
              questions (id, type, prompt, options, correct_index, explanation),
-             tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints)
+             tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints, language)
            )`,
         )
         .eq("id", id)

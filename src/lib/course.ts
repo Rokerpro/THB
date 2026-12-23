@@ -1,3 +1,5 @@
+import type { Language } from "./harness.ts";
+
 export type Attempt = {
   question_id: string | null;
   task_id: string | null;
@@ -21,6 +23,7 @@ export type CourseTask = {
   tests: { description: string; code: string }[];
   estimated_minutes: number;
   hints: string[];
+  language: Language;
 };
 
 export type CourseChapter = {

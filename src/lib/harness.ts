@@ -1,3 +1,5 @@
+export type Language = "javascript" | "python";
+
 export type TestResult = { passed: boolean; error?: string };
 
 // Builds the script that runs code against its tests. The browser runner and the server check
