@@ -43,3 +43,6 @@ next-env.d.ts
 
 # playwright mcp output
 /.playwright-mcp/
+
+# supabase cli scratch data
+/supabase/.temp/
