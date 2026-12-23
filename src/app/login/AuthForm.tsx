@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
+import { forgetKey } from "@/components/KeyField";
 import { signIn } from "./actions";
 
 // Fixed texts only, so a crafted link cannot put its own words on this page.
@@ -24,6 +26,7 @@ function Providers() {
 }
 
 export default function AuthForm({ message = "" }: { message?: string }) {
+  useEffect(forgetKey, []); // Logging out leads here. The next user of this browser must not get the key.
   return (
     <>
       <h1 className="font-pixel text-5xl sm:text-[56px] sm:leading-tight">Log in</h1>

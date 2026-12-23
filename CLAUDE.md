@@ -30,7 +30,10 @@ to its phases.
   Python is checked in CPython compiled to WebAssembly (`scripts/fetch-python.mjs`), never Pyodide,
   which reaches Node. `src/lib/python-wasm.ts` limits its system calls.
 - Login is Google and GitHub only: they verify the email, so there are no passwords to reset.
-- Limits: 5 generations per user per 24 hours (in `claim_video`), about 3 to 4 hours of speech per video.
+- Each user builds one course on the site's Anthropic key (`has_free_course` in SQL), then brings their own
+  key, without a limit. A failed run does not use up the free course, but the third try is the last.
+- A user's key lives in their browser (`KeyField.tsx`) and in server memory during the build. Never save or log it.
+- About 3 to 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.
 
@@ -45,11 +48,11 @@ to its phases.
 
 ## Video API
 
-- `POST /api/videos` with `{ url }` answers `{ id, status }`. Generation runs after the response:
+- `POST /api/videos` with `{ url, apiKey? }` answers `{ id, status }`. Generation runs after the response:
   poll `GET /api/videos/[id]` until `status` is `ready` or `failed`. Posting the link again
   retries a failed video, or one still pending after 10 minutes.
 - Errors are `{ error }`: `not-logged-in`, `invalid-link`, `no-captions`, `unavailable`,
-  `youtube-busy`, `video-too-long`, `rate-limited`, `not-found`.
+  `youtube-busy`, `video-too-long`, `needs-key`, `invalid-key`, `key-refused`, `claude-busy`, `not-found`.
 - For the UI: `runTests` in `src/lib/runner.ts`, `pickReviewQuestions` in `src/lib/review.ts`.
 
 ## Frontend

@@ -1,5 +1,7 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { after } from "next/server";
 import { z } from "zod";
+import { clientFor, findKeyProblem } from "@/lib/api-key";
 import { generateContent, isTooLong } from "@/lib/generate";
 import type { Content } from "@/lib/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,15 +12,20 @@ import { extractYoutubeId } from "@/lib/youtube-id";
 // Generation runs after the response, inside this limit. claim_video relies on it.
 export const maxDuration = 300;
 
-const bodySchema = z.object({ url: z.string().max(2000) });
+const bodySchema = z.object({ url: z.string().max(2000), apiKey: z.unknown().optional() });
+
+// Only characters that are safe in a header. Anthropic decides whether the key is real.
+const keySchema = z.string().trim().regex(/^[\w-]{1,300}$/);
 
 const transcriptStatus = { "no-captions": 422, unavailable: 404, "youtube-busy": 503 };
+const keyStatus = { "invalid-key": 400, "key-refused": 402, "claude-busy": 503 };
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status });
 }
 
 // Answers { id, status }. While status is "pending", poll GET /api/videos/[id].
+// With an apiKey, the user pays for the generation. It is used in memory: never save or log it.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -27,6 +34,9 @@ export async function POST(request: Request) {
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   const youtubeId = body.success && extractYoutubeId(body.data.url);
   if (!youtubeId) return fail("invalid-link", 400);
+  const { apiKey } = body.data;
+  const key = apiKey == null ? null : keySchema.safeParse(apiKey);
+  if (key && !key.success) return fail("invalid-key", 400);
 
   const { data: cached, error: readError } = await supabase
     .from("videos")
@@ -49,20 +59,24 @@ export async function POST(request: Request) {
 
   if (isTooLong(transcript)) return fail("video-too-long", 422);
 
+  const client = key ? clientFor(key.data) : undefined;
+  const problem = client && (await findKeyProblem(client));
+  if (problem) return fail(problem, keyStatus[problem]);
+
   const { data: claim, error: claimError } = await createAdminClient()
-    .rpc("claim_video", { p_youtube_id: youtubeId, p_user_id: auth.claims.sub })
-    .single<{ id: string; status: string; result: "claimed" | "exists" | "rate-limited" }>();
+    .rpc("claim_video", { p_youtube_id: youtubeId, p_user_id: auth.claims.sub, p_own_key: Boolean(client) })
+    .single<{ id: string; status: string; result: "claimed" | "exists" | "needs-key" }>();
   if (claimError) throw claimError;
-  if (claim.result === "rate-limited") return fail("rate-limited", 429);
+  if (claim.result === "needs-key") return fail("needs-key", 402);
 
   const { id, status, result } = claim;
-  if (result === "claimed") after(() => generateAndSave(id, transcript));
+  if (result === "claimed") after(() => generateAndSave(id, transcript, client));
   return Response.json({ id, status }, { status: status === "ready" ? 200 : 202 });
 }
 
-async function generateAndSave(videoId: string, transcript: Transcript) {
+async function generateAndSave(videoId: string, transcript: Transcript, client?: Anthropic) {
   try {
-    await save(videoId, transcript, await generateContent(transcript));
+    await save(videoId, transcript, await generateContent(transcript, client));
   } catch (error) {
     console.error("Generation failed", videoId, error);
     const { error: updateError } = await createAdminClient()

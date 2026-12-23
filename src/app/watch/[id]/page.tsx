@@ -5,6 +5,7 @@ import CourseStatus from "@/components/CourseStatus";
 import Header from "@/components/Header";
 import WatchView from "@/components/WatchView";
 import type { Attempt, CourseChapter, CourseTask, Question } from "@/lib/course";
+import { hasFreeCourse } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fetchVideoInfo } from "@/lib/video-info";
 
@@ -75,6 +76,7 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
           id={video.id}
           youtubeId={video.youtube_id}
           failed={video.status !== "pending"}
+          needsKey={!(await hasFreeCourse(auth.claims.sub))}
           info={info}
         />
       )}

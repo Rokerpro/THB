@@ -10,9 +10,12 @@ chapters from its transcript, and at the end of each chapter the video pauses fo
 
 You can skip any checkpoint and open it again later. Progress is saved to your account.
 
-**Limits:** the video needs captions and can have about 3 to 4 hours of speech. Coding tasks are
-Coding tasks are in JavaScript or Python (standard library only). Each user can generate 5 courses per 24 hours; opening a course that already exists
-doesn't count.
+**Limits:** the video needs captions and can have about 3 to 4 hours of speech. Coding tasks
+are in JavaScript or Python (standard library only).
+
+**Cost:** opening a course that already exists is free. Each user can build one new course on the site's
+Anthropic key. After that they add their own key, which pays for the build and has no limit. Finished
+courses are shared with everyone.
 
 ## Setup
 
@@ -35,7 +38,7 @@ You need Node.js 22.18 or newer, a [Supabase](https://supabase.com) project and 
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
    | `SUPABASE_SECRET_KEY` | Supabase secret key. Bypasses row level security, so keep it on the server |
-   | `ANTHROPIC_API_KEY` | Pays for course generation. Server only |
+   | `ANTHROPIC_API_KEY` | Pays for each user's free course. Server only. Set a spending limit on it |
 
 3. Create the database tables:
 
@@ -61,7 +64,7 @@ You need Node.js 22.18 or newer, a [Supabase](https://supabase.com) project and 
 | `npm run build` | Builds for production |
 | `npm start` | Serves the production build |
 
-The files in `supabase/tests` check the access rules and the generation limit. Run them in the
+The files in `supabase/tests` check the access rules and the free course rule. Run them in the
 Supabase SQL editor. They always end in an error so that nothing is saved: `RLS_OK` or `CLAIM_OK` in
 the message means they passed.
 
@@ -73,7 +76,9 @@ the message means they passed.
 3. Every response is validated with Zod. Each coding task is run in a QuickJS sandbox: the solution
    must pass the tests and the starter code must not. A broken task is rewritten up to twice, then
    dropped.
-4. The page polls `GET /api/videos/[id]` until the course is `ready` or `failed`. Each course is
+4. A user's own key is tried with a one-token request first. The server uses it in memory and never saves
+   or logs it. It stays in the user's browser until they log out.
+5. The page polls `GET /api/videos/[id]` until the course is `ready` or `failed`. Each course is
    generated once and shared by all users.
 
 Learners' code never reaches the server. It runs in their browser, in a Web Worker inside a sandboxed

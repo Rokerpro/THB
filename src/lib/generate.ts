@@ -5,6 +5,8 @@ import { type Chapter, type Content, contentSchema, type Task, taskSchema } from
 import type { Segment, Transcript } from "./transcript.ts";
 import { findTaskProblem } from "./verify.ts";
 
+export const MODEL = "claude-opus-5-6";
+
 // About half an hour of speech. Parts run in parallel, so this bounds the total time.
 const PART_CHARS = 30_000;
 
@@ -72,7 +74,7 @@ async function ask<T extends z.ZodType>(
     try {
       const message = await client.beta.messages
         .stream({
-          model: "claude-opus-5-6",
+          model: MODEL,
           max_tokens: 64_000,
           output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
           // If the model wrongly declines a tutorial, another model answers in the same call.

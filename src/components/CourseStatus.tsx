@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import KeyField from "./KeyField";
 import { requestCourse } from "./LinkForm";
 import { Icon, Thumbnail } from "./ui";
 
@@ -15,9 +16,15 @@ const steps = [
 // A run that is still pending after 10 minutes is dead; asking again restarts it.
 const STUCK_MS = 10 * 60 * 1000;
 
-type Props = { id: string; youtubeId: string; failed: boolean; info: { title: string; channel: string } | null };
+type Props = {
+  id: string;
+  youtubeId: string;
+  failed: boolean;
+  needsKey: boolean;
+  info: { title: string; channel: string } | null;
+};
 
-export default function CourseStatus({ id, youtubeId, failed, info }: Props) {
+export default function CourseStatus({ id, youtubeId, failed, needsKey, info }: Props) {
   const router = useRouter();
   const [stuck, setStuck] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,11 +43,11 @@ export default function CourseStatus({ id, youtubeId, failed, info }: Props) {
     };
   }, [id, failed, router]);
 
-  async function retry() {
+  async function retry(formData: FormData) {
     setBusy(true);
-    const result = await requestCourse(`https://www.youtube.com/watch?v=${youtubeId}`);
+    const result = await requestCourse(`https://www.youtube.com/watch?v=${youtubeId}`, formData.get("apiKey"));
     setBusy(false);
-    setStuck(false);
+    if (!("error" in result)) setStuck(false);
     setError("error" in result ? (result.error === "not-logged-in" ? "Log in again first." : result.error) : "");
     router.refresh();
   }
@@ -52,7 +59,10 @@ export default function CourseStatus({ id, youtubeId, failed, info }: Props) {
       </h1>
       {failed ? (
         <p className="mt-4 max-w-xl text-lg text-muted">
-          Something went wrong while writing it. Trying again counts as one of your 5 courses a day.
+          Something went wrong while writing it.{" "}
+          {needsKey
+            ? "You can try again with your own Anthropic API key. Anthropic bills each try."
+            : "Trying again is free."}
         </p>
       ) : (
         <>
@@ -102,9 +112,18 @@ export default function CourseStatus({ id, youtubeId, failed, info }: Props) {
         </>
       )}
       {(failed || stuck) && (
-        <button onClick={retry} disabled={busy} className="btn btn-primary mt-8">
-          {busy ? "Starting…" : "Try again"}
-        </button>
+        <form
+          className="mt-8 flex max-w-xl flex-col items-start gap-4"
+          onSubmit={(event) => {
+            event.preventDefault(); // Not a form action, because React would clear the key on an error.
+            void retry(new FormData(event.currentTarget));
+          }}
+        >
+          {needsKey && <KeyField />}
+          <button disabled={busy} className="btn btn-primary">
+            {busy ? "Starting…" : "Try again"}
+          </button>
+        </form>
       )}
       <p role="alert" className="mt-3 text-fail empty:hidden">
         {error}

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import ConfirmButtons from "@/components/ConfirmButtons";
 import Header from "@/components/Header";
 import { Thumbnail } from "@/components/ui";
+import { hasFreeCourse } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fetchVideoInfo } from "@/lib/video-info";
 import { extractYoutubeId } from "@/lib/youtube-id";
@@ -16,7 +17,7 @@ async function Video({ searchParams }: Pick<PageProps<"/confirm">, "searchParams
   if (!auth) redirect("/login");
   const youtubeId = extractYoutubeId(`https://youtu.be/${String(v)}`);
   if (!youtubeId) redirect("/dashboard");
-  const info = await fetchVideoInfo(youtubeId);
+  const [info, free] = await Promise.all([fetchVideoInfo(youtubeId), hasFreeCourse(auth.claims.sub)]);
 
   return (
     <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,736fr)_minmax(0,496fr)] lg:gap-12">
@@ -26,9 +27,13 @@ async function Video({ searchParams }: Pick<PageProps<"/confirm">, "searchParams
         {info && <p className="mt-5 text-muted">{info.channel}</p>}
         <p className="mt-1 break-all text-muted">youtu.be/{youtubeId}</p>
         <p className="mt-8 border-t border-line pt-7 text-muted">
-          Building takes a few minutes and counts as one of your 5 courses a day.
+          Building takes a few minutes.{" "}
+          {free
+            ? "Your first course is free. After that you use your own Anthropic API key."
+            : "You have used your free course, so this one runs on your own Anthropic API key."}{" "}
+          Everyone can open the finished course.
         </p>
-        <ConfirmButtons youtubeId={youtubeId} />
+        <ConfirmButtons youtubeId={youtubeId} needsKey={!free} />
       </div>
     </div>
   );

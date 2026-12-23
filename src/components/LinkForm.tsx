@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { extractYoutubeId } from "@/lib/youtube-id";
+import { saveKey } from "./KeyField";
 import { Icon } from "./ui";
 
 const errors: Record<string, string> = {
@@ -12,15 +13,24 @@ const errors: Record<string, string> = {
   unavailable: "This video is private, deleted or not available.",
   "youtube-busy": "YouTube did not answer. Try again in a few minutes.",
   "video-too-long": "This video is too long. Try one under about 3 hours.",
-  "rate-limited": "You can build 5 courses a day. Try again tomorrow.",
+  "needs-key": "You have used your free course. Reload the page to add your own API key.",
+  "invalid-key": "Anthropic does not know this API key. Check that you copied all of it.",
+  "key-refused": "Anthropic refused this key. Check that its account has credit and its spending limit is not reached.",
+  "claude-busy": "Claude is busy. Try again in a minute.",
 };
 
-// Asks for a course. Answers its id, or a message to show.
-export async function requestCourse(url: string): Promise<{ id: string } | { error: string }> {
+// Asks for a course. Answers its id, or a message to show. A key that worked is kept for next time.
+export async function requestCourse(
+  url: string,
+  apiKey: FormDataEntryValue | null = null,
+): Promise<{ id: string } | { error: string }> {
   try {
-    const response = await fetch("/api/videos", { method: "POST", body: JSON.stringify({ url }) });
+    const response = await fetch("/api/videos", { method: "POST", body: JSON.stringify({ url, apiKey }) });
     const body = await response.json();
-    if (response.ok) return { id: body.id };
+    if (response.ok) {
+      if (apiKey) saveKey(String(apiKey));
+      return { id: body.id };
+    }
     if (response.status === 401) return { error: "not-logged-in" };
     return { error: errors[body.error] ?? "Something went wrong. Try again." };
   } catch {
@@ -29,8 +39,8 @@ export async function requestCourse(url: string): Promise<{ id: string } | { err
 }
 
 // Asks for the course and puts it on the user's dashboard, keeping the progress they already have.
-export async function startCourse(url: string) {
-  const result = await requestCourse(url);
+export async function startCourse(url: string, apiKey: FormDataEntryValue | null = null) {
+  const result = await requestCourse(url, apiKey);
   if ("id" in result) {
     const { error } = await createClient()
       .from("progress")

@@ -9,3 +9,8 @@ export function createAdminClient() {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
+
+export async function hasFreeCourse(userId: string): Promise<boolean> {
+  const { data } = await createAdminClient().rpc("has_free_course", { p_user_id: userId }).throwOnError();
+  return data === true;
+}
