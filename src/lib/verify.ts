@@ -35,7 +35,10 @@ export function readResults(data: unknown, tests: unknown[]): TestResult[] {
     return tests.map(() => ({ passed: false, error: "The code did not finish" }));
   }
   return data.map((result) =>
-    result?.passed === true ? { passed: true } : { passed: false, error: String(result?.error).slice(0, 2000) },
+    result?.passed === true
+      ? { passed: true }
+      : // Never converted: an object with a broken toString would throw and keep the thread's place.
+        { passed: false, error: typeof result?.error === "string" ? result.error.slice(0, 2000) : "Failed" },
   );
 }
 

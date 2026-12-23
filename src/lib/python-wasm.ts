@@ -128,8 +128,11 @@ export async function runPython(script: string, devNull: number, ready: () => vo
     () => (instance.exports.memory as WebAssembly.Memory).buffer,
   );
   const instance = await WebAssembly.instantiate(python, { wasi_snapshot_preview1: calls });
-  wasi.start(instance);
-  closeAll();
+  try {
+    wasi.start(instance);
+  } finally {
+    closeAll();
+  }
 
   try {
     return JSON.parse(output().split("\n").at(-1)!);

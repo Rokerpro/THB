@@ -166,4 +166,5 @@ assert len(held) < 100
     assert.equal(readResults(forged, [1])[0].passed, false);
   }
   assert.equal(readResults([{ passed: "yes" }], [1])[0].passed, false);
+  assert.equal(readResults([{ error: { toString: 1, valueOf: 1 } }], [1])[0].error, "Failed");
 });
