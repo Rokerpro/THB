@@ -1,9 +1,13 @@
+import fs from "node:fs";
+import os from "node:os";
 import { Worker } from "node:worker_threads";
 import { buildPythonScript, buildScript, type Language, type TestResult } from "./harness.ts";
 import type { Task } from "./schema.ts";
 
 // A long video has many tasks to check, so the whole server shares a few threads.
 const MAX_THREADS = 4;
+// Given to Python as its standard streams. Opened once, so that a killed thread cannot leak it.
+const devNull = fs.openSync(os.devNull, "r+");
 let running = 0;
 const waiting: (() => void)[] = [];
 
@@ -25,6 +29,16 @@ export async function runInSandbox(
   }
 }
 
+// The code under test can print what it likes, so only one well-formed result per test is accepted.
+export function readResults(data: unknown, tests: unknown[]): TestResult[] {
+  if (!Array.isArray(data) || data.length !== tests.length) {
+    return tests.map(() => ({ passed: false, error: "The code did not finish" }));
+  }
+  return data.map((result) =>
+    result?.passed === true ? { passed: true } : { passed: false, error: String(result?.error).slice(0, 2000) },
+  );
+}
+
 // Uses a thread because QuickJS cannot interrupt its own built-ins: one call such as indexOf on a
 // huge array would block the whole server. A thread can be killed at any point.
 function runInThread(
@@ -39,15 +53,15 @@ function runInThread(
       workerData: {
         script: language === "python" ? buildPythonScript(code, tests) : buildScript(code, tests),
         language,
+        devNull,
       },
       env: {},
     });
     let timer: NodeJS.Timeout | undefined;
     const finish = (results: TestResult[] | null) => {
       clearTimeout(timer);
-      results ??= tests.map(() => ({ passed: false, error: "The code did not finish" }));
       // Wait until the thread is gone, so that MAX_THREADS holds.
-      void worker.terminate().then(() => resolve(results));
+      void worker.terminate().then(() => resolve(readResults(results, tests)));
     };
     worker.on("message", (message: "ready" | TestResult[] | null) => {
       if (message === "ready") timer = setTimeout(finish, timeoutMs, null);
@@ -61,7 +75,8 @@ function runInThread(
 }
 
 // Returns what is wrong with the task, or null if it can be shown to users.
-export async function findTaskProblem(task: Task, language: Language = "javascript"): Promise<string | null> {
+export async function findTaskProblem(task: Task): Promise<string | null> {
+  const { language } = task;
   // Python takes a few seconds just to start.
   const timeoutMs = language === "python" ? 10_000 : 2000;
   const solution = await runInSandbox(task.solution_code, task.tests, timeoutMs, language);

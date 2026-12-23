@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import type { Task } from "./schema.ts";
-import { findTaskProblem, runInSandbox } from "./verify.ts";
+import { findTaskProblem, readResults, runInSandbox } from "./verify.ts";
 
 const passes = async (code: string, testCode: string) =>
   (await runInSandbox(code, [{ code: testCode }], 500))[0].passed;
 
 const task: Task = {
+  language: "javascript",
   instructions: "Write add(a, b)",
   starter_code: "function add(a, b) {}",
   solution_code: "const add = (a, b) => a + b;",
@@ -68,13 +70,14 @@ const python = async (code: string, ...tests: string[]) =>
 test("checks Python tasks, with a fresh copy of the code for every test", async () => {
   const good: Task = {
     ...task,
+    language: "python",
     starter_code: "def add(a, b):\n    pass",
     solution_code: "def add(a, b):\n    print('noise')\n    return a + b",
     tests: [{ description: "adds", code: "assert_equal(add(1, 2), 3)" }],
   };
-  assert.equal(await findTaskProblem(good, "python"), null);
+  assert.equal(await findTaskProblem(good), null);
   assert.match(
-    (await findTaskProblem({ ...good, solution_code: "def add(a, b): return 4" }, "python"))!,
+    (await findTaskProblem({ ...good, solution_code: "def add(a, b): return 4" }))!,
     /Expected 3 but got 4/,
   );
   assert.deepEqual(await python("seen = []", "seen.append(1); assert seen == [1]", "assert seen == []"), [
@@ -131,4 +134,36 @@ for action in [lambda: open(target, "a"), lambda: open(target, "r+"), lambda: os
 `,
   );
   assert.deepEqual(result, { passed: true });
+});
+
+test("Python cannot touch the server's own streams or forge the shape of a result", async () => {
+  const before = [0, 1, 2].map((fd) => fs.fstatSync(fd).ino);
+  const [result] = await python(
+    "import os",
+    `
+for fd in (0, 1, 2):
+    os.close(fd)
+for fd in (1, 2):
+    try:
+        os.read(fd, 1)
+    except OSError:
+        continue
+    raise AssertionError("read the server's stream")
+assert os.read(0, 1) == b""
+held = []
+try:
+    for _ in range(500):
+        held.append(os.open("/lib/python3.14/os.py", os.O_RDONLY))
+except OSError:
+    pass
+assert len(held) < 100
+`,
+  );
+  assert.deepEqual(result, { passed: true });
+  assert.deepEqual([0, 1, 2].map((fd) => fs.fstatSync(fd).ino), before);
+
+  for (const forged of [null, {}, [], [{ passed: true }, { passed: true }]]) {
+    assert.equal(readResults(forged, [1])[0].passed, false);
+  }
+  assert.equal(readResults([{ passed: "yes" }], [1])[0].passed, false);
 });

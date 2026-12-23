@@ -18,14 +18,17 @@ to its phases.
 
 ## Decisions
 
-- YouTube only, captioned videos only, JavaScript coding tasks only (MVP).
-- User code runs only in the browser (sandboxed iframe and Web Worker, with a timeout).
+- YouTube only, captioned videos only, JavaScript and Python coding tasks (per task, `tasks.language`).
+- User code runs only in the browser (sandboxed iframe and Web Worker, with a timeout). Python uses
+  Pyodide from jsDelivr, the one address its frame may reach.
 - Content is generated once per video and cached in the database.
 - The timer reveals hints; it never fails the user. Skipping warns, never locks.
 - Quiz answers and task solutions are readable by logged-in users (accepted for the MVP;
   revisit before adding scores or leaderboards).
 - Generated task code is checked on the server in QuickJS (`quickjs-emscripten`), not Node `vm`,
   which is not a security sandbox. It runs in a worker thread, so a hung check can be killed.
+  Python is checked in CPython compiled to WebAssembly (`scripts/fetch-python.mjs`), never Pyodide,
+  which reaches Node. `src/lib/python-wasm.ts` limits its system calls.
 - Login is Google and GitHub only: they verify the email, so there are no passwords to reset.
 - Limits: 5 generations per user per 24 hours (in `claim_video`), about 3 to 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,

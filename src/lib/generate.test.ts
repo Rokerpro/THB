@@ -73,6 +73,7 @@ test("retries once on invalid output, then gives up", async () => {
 
 test("rewrites a broken task up to 2 times, then drops it", async () => {
   const good: Task = {
+    language: "javascript",
     instructions: "Write one()",
     starter_code: "function one() {}",
     solution_code: "const one = () => 1;",

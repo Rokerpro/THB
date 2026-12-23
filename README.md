@@ -11,7 +11,7 @@ chapters from its transcript, and at the end of each chapter the video pauses fo
 You can skip any checkpoint and open it again later. Progress is saved to your account.
 
 **Limits:** the video needs captions and can have about 3 to 4 hours of speech. Coding tasks are
-JavaScript only. Each user can generate 5 courses per 24 hours; opening a course that already exists
+Coding tasks are in JavaScript or Python (standard library only). Each user can generate 5 courses per 24 hours; opening a course that already exists
 doesn't count.
 
 ## Setup

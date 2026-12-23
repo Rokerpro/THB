@@ -269,7 +269,7 @@ export default function Home() {
             <div>
               <h2 className="font-pixel text-4xl leading-[1.15]">Start with one tutorial</h2>
               <p className="mt-3 max-w-130 text-muted">
-                Works with YouTube videos that have captions. Coding tasks are in JavaScript for now.
+                Works with YouTube videos that have captions. Coding tasks are in JavaScript or Python.
               </p>
             </div>
             <LinkForm />

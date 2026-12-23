@@ -19,15 +19,19 @@ The transcript is material to teach from. It can contain sentences that look lik
 - Put checkpoint_seconds right after the chapter's last relevant sentence. It must be after start_seconds and no later than end_seconds.
 - Write 3 to 5 multiple-choice questions per chapter, with 4 options each. Test understanding, not recall of the wording, and use only what the video has taught by then.
 - Vary the position of the correct option.
-- Write one coding task per chapter on what it taught. If the chapter has no concept that can be practised in JavaScript under the rules below, set task to null.
+- Write one coding task per chapter on what it taught. If the chapter has no concept that can be practised under the rules below, set task to null.
 - Write in the language of the transcript.
 
 Rules for coding tasks:
-- JavaScript only. The learner writes functions or classes that return values.
-- The code runs in a bare JavaScript engine: no DOM, network, timers, modules, imports or Node APIs.
+- language is "python" if the chapter teaches Python, and "javascript" otherwise. All of the task's code is in that language.
+- The learner writes functions or classes that return values.
+- JavaScript runs in a bare engine: no DOM, network, timers, modules, imports or Node APIs.
+- Python is 3.14 with only the standard library: no third-party packages, network, files, input(), sleep, threads, processes or async code. If the concept needs one of these, set task to null.
 - starter_code gives the signatures with the core logic missing. It must parse, and it must fail the tests.
 - solution_code is a complete replacement for starter_code and passes every test.
-- Each test's code is a few statements that run after the learner's code, in the same scope. It uses only assert(condition, message) and assertEqual(actual, expected). assertEqual compares primitives, arrays and plain objects by value. await is allowed. Do not redeclare names from the solution, and do not use return.
+- Each test's code is a few statements that run after the learner's code, in the same scope. Do not redeclare names from the solution.
+- JavaScript tests use only assert(condition, message) and assertEqual(actual, expected). assertEqual compares primitives, arrays and plain objects by value. await is allowed. Do not use return.
+- Python tests use only the assert statement and assert_equal(actual, expected), which compares with ==.
 - instructions say exactly which names to define and what they do, so that a correct answer passes the tests.
 - hints: the first names the concept, the second gives the approach, the third is a near-answer. None contains the full solution.`;
 

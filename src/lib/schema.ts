@@ -10,6 +10,7 @@ export const questionSchema = z.object({
 });
 
 export const taskSchema = z.object({
+  language: z.enum(["javascript", "python"]),
   instructions: text,
   starter_code: z.string(),
   solution_code: text,
