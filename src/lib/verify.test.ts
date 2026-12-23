@@ -104,3 +104,31 @@ for action in [lambda: __import__("js"), lambda: open("/lib/python3.14/new.py", 
   assert.deepEqual(outside, { passed: true });
   assert.ok(!(await runInSandbox("while True: pass", [{ code: "" }], 3000, "python"))[0].passed);
 });
+
+test("Python cannot outlast the timeout, fill the disk or change its library", async () => {
+  const started = Date.now();
+  assert.ok(!(await runInSandbox("import time\ntime.sleep(600)", [{ code: "" }], 3000, "python"))[0].passed);
+  assert.ok(Date.now() - started < 30_000);
+
+  const [result] = await python(
+    "import os, sys, select",
+    `
+chunk = "x" * 1_000_000
+for _ in range(50):
+    sys.__stdout__.write(chunk)
+assert sys.stdin.read() == ""
+target = "/lib/python3.14/os.py"
+for action in [lambda: open(target, "a"), lambda: open(target, "r+"), lambda: os.remove(target),
+               lambda: os.rename(target, target + "x"), lambda: os.mkdir("/lib/new"),
+               lambda: os.truncate(target, 0), lambda: os.utime(target),
+               lambda: select.select([], [], [], 600),
+               lambda: [os.open(target, os.O_RDONLY) for _ in range(5000)]]:
+    try:
+        action()
+    except BaseException:
+        continue
+    raise AssertionError("allowed")
+`,
+  );
+  assert.deepEqual(result, { passed: true });
+});

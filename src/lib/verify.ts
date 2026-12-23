@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { buildPythonScript, buildScript, type Language, type TestResult } from "./harness.ts";
 import type { Task } from "./schema.ts";
@@ -36,14 +33,13 @@ function runInThread(
   timeoutMs: number,
   language: Language,
 ): Promise<TestResult[]> {
-  // Python prints its results to a file, made here so that it is removed even if the thread is killed.
-  const dir = language === "python" ? fs.mkdtempSync(path.join(os.tmpdir(), "thb-")) : null;
   return new Promise((resolve) => {
     const worker = new Worker(new URL("./sandbox-worker.ts", import.meta.url), {
       // Must be an object: Next adds its own keys to it in the build.
-      workerData: dir
-        ? { script: buildPythonScript(code, tests), outputFile: path.join(dir, "out") }
-        : { script: buildScript(code, tests) },
+      workerData: {
+        script: language === "python" ? buildPythonScript(code, tests) : buildScript(code, tests),
+        language,
+      },
       env: {},
     });
     let timer: NodeJS.Timeout | undefined;
@@ -51,10 +47,7 @@ function runInThread(
       clearTimeout(timer);
       results ??= tests.map(() => ({ passed: false, error: "The code did not finish" }));
       // Wait until the thread is gone, so that MAX_THREADS holds.
-      void worker.terminate().then(() => {
-        if (dir) fs.rmSync(dir, { recursive: true, force: true });
-        resolve(results);
-      });
+      void worker.terminate().then(() => resolve(results));
     };
     worker.on("message", (message: "ready" | TestResult[] | null) => {
       if (message === "ready") timer = setTimeout(finish, timeoutMs, null);

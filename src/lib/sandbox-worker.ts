@@ -1,14 +1,15 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { getQuickJS } from "quickjs-emscripten";
+import type { Language } from "./harness.ts";
 import { runPython } from "./python-wasm.ts";
 
 // Runs one script outside Node: JavaScript in QuickJS, a separate engine without Node, files, network
 // or env vars, and Python as described in python-wasm.ts.
 // Posts "ready", then the script's results, or null if it did not finish. verify.ts sets the time limit.
-const { script, outputFile } = workerData as { script: string; outputFile?: string };
+const { script, language } = workerData as { script: string; language: Language };
 
-if (outputFile) {
-  parentPort!.postMessage(await runPython(script, outputFile, () => parentPort!.postMessage("ready")));
+if (language === "python") {
+  parentPort!.postMessage(await runPython(script, () => parentPort!.postMessage("ready")));
 } else {
   const quickjs = await getQuickJS();
   parentPort!.postMessage("ready");
