@@ -13,6 +13,23 @@ const steps = [
   "Check that every task can be solved",
 ];
 
+// The 8 outer cells of a 3 by 3 grid, clockwise: column, row.
+const ring = [[1, 1], [2, 1], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [1, 2]];
+
+function Spinner() {
+  return (
+    <span aria-hidden className="grid size-4 shrink-0 grid-cols-3 grid-rows-3 gap-0.5">
+      {ring.map(([gridColumn, gridRow], i) => (
+        <span
+          key={i}
+          className="animate-chase bg-amber motion-reduce:animate-none"
+          style={{ gridColumn, gridRow, animationDelay: `${(i - 8) * 100}ms` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 // A run that is still pending after 10 minutes is dead; asking again restarts it.
 const STUCK_MS = 10 * 60 * 1000;
 
@@ -78,10 +95,14 @@ export default function CourseStatus({ id, youtubeId, failed, needsKey, info }: 
           <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div>
               <ol className="flex flex-col gap-4 text-lg">
-                {steps.map((step) => (
+                {steps.map((step, i) => (
                   <li key={step} className="flex items-center gap-4">
-                    <Icon name="dot" className="text-amber" />
-                    {step}
+                    {/* The server reads the transcript before this page opens. The rest runs side by side. */}
+                    {i === 0 ? <Icon name="check" className="text-pass" /> : <Spinner />}
+                    <span>
+                      <span className="sr-only">{i === 0 ? "Done: " : "In progress: "}</span>
+                      {step}
+                    </span>
                   </li>
                 ))}
               </ol>

@@ -20,6 +20,14 @@
   --font-pixel: var(--font-pixelify);
 }
 
+@theme {
+  --animate-chase: chase 800ms linear infinite;
+  @keyframes chase {
+    from { opacity: 1; }
+    to { opacity: 0.15; }
+  }
+}
+
 :root {
   color-scheme: dark;
 }
