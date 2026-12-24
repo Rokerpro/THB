@@ -5,7 +5,7 @@ chapters from its transcript, and at the end of each chapter the video pauses fo
 
 1. **Review**: up to 3 questions from earlier chapters, the ones you got wrong first.
 2. **Quiz**: 3 to 5 multiple-choice questions on the chapter.
-3. **Code**: a JavaScript task with tests, when the chapter teaches something that fits one. A timer
+3. **Code**: a JavaScript or Python task with tests, when the chapter teaches something that fits one. A timer
    reveals 3 hints as you go. It never fails you.
 
 You can skip any checkpoint and open it again later. Progress is saved to your account.
@@ -73,7 +73,7 @@ the message means they passed.
 1. `POST /api/videos` takes the link. If the course already exists, it is returned right away.
 2. Otherwise the server fetches the transcript and answers `pending`. Claude then writes the chapters,
    questions and tasks in the background, with long videos split into parts that run in parallel.
-3. Every response is validated with Zod. Each coding task is run in a QuickJS sandbox: the solution
+3. Every response is validated with Zod. Each coding task is run in a sandbox (QuickJS for JavaScript, CPython in WebAssembly for Python): the solution
    must pass the tests and the starter code must not. A broken task is rewritten up to twice, then
    dropped.
 4. A user's own key is tried with a one-token request first. The server uses it in memory and never saves
@@ -82,7 +82,7 @@ the message means they passed.
    generated once and shared by all users.
 
 Learners' code never reaches the server. It runs in their browser, in a Web Worker inside a sandboxed
-iframe with no network access and a time limit.
+iframe with a time limit and no network access. Python is the one exception: it may load Pyodide from jsDelivr.
 
 Quiz answers and task solutions are readable by any logged-in user, so don't build scores or
 leaderboards on them as they are.
