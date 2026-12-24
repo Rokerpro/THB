@@ -109,7 +109,7 @@ export default function CourseStatus({ id, youtubeId, failed, needsKey, info }: 
               <p role="status" className="mt-10 max-w-xl text-muted">
                 {stuck
                   ? "This is taking too long. Start it again."
-                  : "This can take a few minutes. You can leave this page: the course will be under Your videos. The next person to paste this video gets it straight away."}
+                  : "This can take a few minutes. You can leave this page: the course will be in your profile. The next person to paste this video gets it straight away."}
               </p>
             </div>
             <div className="flex flex-col gap-6">

@@ -13,5 +13,5 @@ export async function GET(request: NextRequest) {
     failed = Boolean(error);
   }
   // Not an absolute URL from request.url: that says "localhost" even when another device asks.
-  redirect(failed ? "/login?message=link-failed" : "/dashboard");
+  redirect(failed ? "/login?message=link-failed" : "/profile");
 }

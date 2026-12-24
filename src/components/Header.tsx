@@ -11,8 +11,8 @@ export default function Header({ title }: { title?: string | null }) {
         </Link>
         <p className="order-last w-full truncate font-semibold md:order-none md:w-auto md:flex-1">{title}</p>
         <nav className="ml-auto flex items-center gap-6 text-muted sm:gap-12">
-          <Link href="/dashboard" className="hover:text-ink">
-            Your videos
+          <Link href="/profile" className="hover:text-ink">
+            Profile
           </Link>
           <form action={signOut}>
             <button className="cursor-pointer hover:text-ink">Log out</button>

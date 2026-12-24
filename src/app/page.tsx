@@ -19,8 +19,8 @@ async function AccountLinks() {
   const { data: auth } = await (await createClient()).auth.getClaims();
   if (!auth) return <GuestLinks />;
   return (
-    <Link href="/dashboard" className="btn min-h-10">
-      Your videos
+    <Link href="/profile" className="btn min-h-10">
+      Profile
     </Link>
   );
 }

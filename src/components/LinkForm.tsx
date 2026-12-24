@@ -13,8 +13,8 @@ const errors: Record<string, string> = {
   unavailable: "This video is private, deleted or not available.",
   "youtube-busy": "YouTube did not answer. Try again in a few minutes.",
   "video-too-long": "This video is too long. Try one under about 3 hours.",
-  "needs-key": "You have used your free course. Reload the page to add your own API key.",
-  "invalid-key": "Anthropic does not know this API key. Check that you copied all of it.",
+  "needs-key": "You have used your free course. Reload the page to use your own API key.",
+  "invalid-key": "Anthropic does not know this API key. Check that you copied all of it, or change it in your profile.",
   "key-refused": "Anthropic refused this key. Check that its account has credit and its spending limit is not reached.",
   "claude-busy": "Claude is busy. Try again in a minute.",
 };
@@ -38,14 +38,14 @@ export async function requestCourse(
   }
 }
 
-// Asks for the course and puts it on the user's dashboard, keeping the progress they already have.
+// Asks for the course and puts it on the user's profile page, keeping the progress they already have.
 export async function startCourse(url: string, apiKey: FormDataEntryValue | null = null) {
   const result = await requestCourse(url, apiKey);
   if ("id" in result) {
     const { error } = await createClient()
       .from("progress")
       .upsert({ video_id: result.id }, { onConflict: "user_id,video_id", ignoreDuplicates: true });
-    if (error) console.error("Could not add the video to the dashboard", error);
+    if (error) console.error("Could not add the video to the profile", error);
   }
   return result;
 }

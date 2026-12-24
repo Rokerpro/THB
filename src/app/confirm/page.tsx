@@ -16,7 +16,7 @@ async function Video({ searchParams }: Pick<PageProps<"/confirm">, "searchParams
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth) redirect("/login");
   const youtubeId = extractYoutubeId(`https://youtu.be/${String(v)}`);
-  if (!youtubeId) redirect("/dashboard");
+  if (!youtubeId) redirect("/profile");
   const [info, free] = await Promise.all([fetchVideoInfo(youtubeId), hasFreeCourse(auth.claims.sub)]);
 
   return (

@@ -32,7 +32,7 @@ to its phases.
 - Login is Google and GitHub only: they verify the email, so there are no passwords to reset.
 - Each user builds one course on the site's Anthropic key (`has_free_course` in SQL), then brings their own
   key, without a limit. A failed run does not use up the free course, but the third try is the last.
-- A user's key lives in their browser (`KeyField.tsx`) and in server memory during the build. Never save or log it.
+- A user's key lives in their browser (`KeyField.tsx`, changed on `/profile`) and in server memory during the build. Never save or log it.
 - About 3 to 4 hours of speech per video.
 - Stack: Next.js App Router, TypeScript, Tailwind, Supabase (with RLS), Monaco, Anthropic API,
   Zod, Vercel.
@@ -58,10 +58,10 @@ to its phases.
 ## Frontend
 
 - The design is the "THB" boards in the Penpot file (dark, pixel style). Boards 01 to 07 are an older
-  style; login, dashboard and building follow their layout in the THB style.
+  style; login, profile and building follow their layout in the THB style.
 - Colors are tokens in `globals.css`. Icons, logo and the pixel track are in `src/components/ui.tsx`.
 - `progress.current_chapter` is the first chapter with an open checkpoint. Skipping also moves it on.
-  `LinkForm` creates the `progress` row, and the dashboard lists those rows.
+  `LinkForm` creates the `progress` row, and `/profile` lists those rows.
 - Checkpoint timing rules are in `src/lib/course.ts`.
 - A link to a video that is not built yet goes to `/confirm?v=ID` first (board "THB 05"). Title and channel
   come from YouTube oEmbed (`src/lib/video-info.ts`), since `videos.title` is empty until generation ends.

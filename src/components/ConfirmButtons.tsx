@@ -35,7 +35,7 @@ export default function ConfirmButtons({ youtubeId, needsKey }: { youtubeId: str
       <button disabled={busy} className="btn btn-primary min-h-13">
         {busy ? "Starting…" : "Yes, build my course"}
       </button>
-      <Link href="/dashboard" className="btn min-h-13">
+      <Link href="/profile" className="btn min-h-13">
         No, use another link
       </Link>
       <p role="alert" className="text-fail empty:hidden">
