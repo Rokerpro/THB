@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/lib/course";
-import { Icon } from "./ui";
+import { Icon, withCode } from "./ui";
 
 export type QuizQuestion = Question & { missedIn?: number };
 
@@ -76,7 +76,7 @@ function QuestionCard({
         tabIndex={-1}
         className="mt-2 text-2xl leading-[1.3] font-semibold whitespace-pre-line outline-none sm:text-[28px]"
       >
-        {question.prompt}
+        {withCode(question.prompt)}
       </h2>
       {question.missedIn && (
         <p className="mt-2 text-sm text-fail">You missed this in chapter {question.missedIn}</p>
@@ -114,7 +114,7 @@ function QuestionCard({
           <div className={`mt-7 border-l-3 bg-panel px-5 py-4 ${right ? "border-pass" : "border-fail"}`}>
             <p className="text-lg font-semibold">{right ? "Right" : "Not quite"}</p>
             <p className="mt-1 whitespace-pre-line text-muted">
-              {question.explanation}
+              {withCode(question.explanation)}
               {!right && comesBack && " You will see this question again at a later checkpoint."}
             </p>
           </div>

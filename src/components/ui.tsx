@@ -15,6 +15,10 @@ const icons = {
   link: [16, 12, "M2 0h6v2h-6zM0 2h2v2h-2zM8 2h2v2h-2zM0 4h2v2h-2zM6 4h8v2h-8zM2 6h8v2h-8zM14 6h2v2h-2zM6 8h2v2h-2zM14 8h2v2h-2zM8 10h6v2h-6z"],
 } as const;
 
+// Claude marks code in its text with backticks. The odd parts are the ones between them.
+export const withCode = (text: string) =>
+  text.split(/`([^`\n]+)`/).map((part, i) => (i % 2 ? <code key={i} className="font-mono text-[0.92em] text-ink">{part}</code> : part));
+
 export type IconName = keyof typeof icons;
 
 export function Icon({ name, className = "", scale = 1 }: { name: IconName; className?: string; scale?: number }) {

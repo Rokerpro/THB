@@ -6,7 +6,7 @@ import { type CourseTask, formatTime } from "@/lib/course";
 import type { TestResult } from "@/lib/harness";
 import { loadPython, runTests } from "@/lib/runner";
 import SkipButton from "./SkipButton";
-import { Hint, hintNames, Icon, LockedRow, TestLine, Track } from "./ui";
+import { Hint, hintNames, Icon, LockedRow, TestLine, Track, withCode } from "./ui";
 
 const CodeEditor = dynamic(() => import("./CodeEditor"), {
   ssr: false,
@@ -86,7 +86,7 @@ export default function CodingTask({
         {tabs}
         <div className="flex flex-1 flex-col p-6">
           <h2 ref={heading} tabIndex={-1} className="font-pixel text-[26px] leading-[1.1] outline-none">{title}</h2>
-          <p className="mt-3 break-words whitespace-pre-line text-muted">{task.instructions}</p>
+          <p className="mt-3 break-words whitespace-pre-line text-muted">{withCode(task.instructions)}</p>
 
           <div className="mt-8 flex items-end justify-between border-t border-line pt-4">
             <p role="timer" className="font-mono text-4xl leading-none font-medium">
@@ -106,7 +106,7 @@ export default function CodingTask({
             {task.hints.map((hint, i) =>
               i < shown ? (
                 <Hint key={i} index={i}>
-                  {hint}
+                  {withCode(hint)}
                 </Hint>
               ) : (
                 <LockedRow key={i} label={`Hint ${i + 1}, ${hintNames[i]}`} when={formatTime(hintTimes[i])} />
