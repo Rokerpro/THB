@@ -21,6 +21,8 @@ type Row = {
     title: string | null;
     duration_seconds: number | null;
     status: "pending" | "ready" | "failed";
+    listed: boolean;
+    created_by: string | null;
     chapters: { checkpoint_seconds: number }[];
   };
 };
@@ -45,7 +47,7 @@ async function Videos() {
     .from("progress")
     .select(
       `current_chapter, completed,
-       videos (id, youtube_id, title, duration_seconds, status, chapters (checkpoint_seconds))`,
+       videos (id, youtube_id, title, duration_seconds, status, listed, created_by, chapters (checkpoint_seconds))`,
     )
     .order("updated_at", { ascending: false })
     .order("position", { referencedTable: "videos.chapters" })
@@ -58,7 +60,7 @@ async function Videos() {
   return (
     <ul className="mt-4 flex flex-col gap-4">
       {data.map((row) => {
-        const { id, youtube_id, title, duration_seconds, status, chapters } = row.videos;
+        const { id, youtube_id, title, duration_seconds, status, listed, created_by, chapters } = row.videos;
         const [text, action] = describe(row);
         const duration = duration_seconds || 1;
         const canContinue = status === "ready" && !row.completed;
@@ -87,7 +89,11 @@ async function Videos() {
               {action}
               <span className="sr-only">: {title}</span>
             </Link>
-            <VideoActions videoId={id} started={status === "ready" && row.current_chapter > 0} />
+            <VideoActions
+              videoId={id}
+              started={status === "ready" && row.current_chapter > 0}
+              listed={status === "ready" && created_by === auth.claims.sub ? listed : undefined}
+            />
           </li>
         );
       })}

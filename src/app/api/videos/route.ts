@@ -12,7 +12,7 @@ import { extractYoutubeId } from "@/lib/youtube-id";
 // Generation runs after the response, inside this limit. claim_video relies on it.
 export const maxDuration = 300;
 
-const bodySchema = z.object({ url: z.string().max(2000), apiKey: z.unknown().optional() });
+const bodySchema = z.object({ url: z.string().max(2000), apiKey: z.unknown().optional(), listed: z.boolean().optional() });
 
 // Only characters that are safe in a header. Anthropic decides whether the key is real.
 const keySchema = z.string().trim().regex(/^[\w-]{1,300}$/);
@@ -25,6 +25,7 @@ function fail(error: string, status: number) {
 }
 
 // Answers { id, status }. While status is "pending", poll GET /api/videos/[id].
+// With `listed` false, the library does not show the course.
 // With an apiKey, the user pays for the generation. It is used in memory: never save or log it.
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   const youtubeId = body.success && extractYoutubeId(body.data.url);
   if (!youtubeId) return fail("invalid-link", 400);
-  const { apiKey } = body.data;
+  const { apiKey, listed } = body.data;
   const key = apiKey == null ? null : keySchema.safeParse(apiKey);
   if (key && !key.success) return fail("invalid-key", 400);
 
@@ -70,12 +71,19 @@ export async function POST(request: Request) {
   if (claim.result === "needs-key") return fail("needs-key", 402);
 
   const { id, status, result } = claim;
-  if (result === "claimed") after(() => generateAndSave(id, transcript, client));
+  if (result === "claimed") after(() => generateAndSave(id, transcript, { created_by: auth.claims.sub, listed }, client));
   return Response.json({ id, status }, { status: status === "ready" ? 200 : 202 });
 }
 
-async function generateAndSave(videoId: string, transcript: Transcript, client?: Anthropic) {
+async function generateAndSave(
+  videoId: string,
+  transcript: Transcript,
+  owner: { created_by: string; listed?: boolean }, // Without `listed`, as in a retry, the earlier choice stays.
+  client?: Anthropic,
+) {
   try {
+    // Before the course is ready, so a hidden one is never in the library.
+    await createAdminClient().from("videos").update(owner).eq("id", videoId).throwOnError();
     await save(videoId, transcript, await generateContent(transcript, client));
   } catch (error) {
     console.error("Generation failed", videoId, error);

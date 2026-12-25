@@ -23,9 +23,10 @@ const errors: Record<string, string> = {
 export async function requestCourse(
   url: string,
   apiKey: FormDataEntryValue | null = null,
+  listed?: boolean,
 ): Promise<{ id: string } | { error: string }> {
   try {
-    const response = await fetch("/api/videos", { method: "POST", body: JSON.stringify({ url, apiKey }) });
+    const response = await fetch("/api/videos", { method: "POST", body: JSON.stringify({ url, apiKey, listed }) });
     const body = await response.json();
     if (response.ok) {
       if (apiKey) saveKey(String(apiKey));
@@ -39,8 +40,8 @@ export async function requestCourse(
 }
 
 // Asks for the course and puts it on the user's profile page, keeping the progress they already have.
-export async function startCourse(url: string, apiKey: FormDataEntryValue | null = null) {
-  const result = await requestCourse(url, apiKey);
+export async function startCourse(url: string, apiKey: FormDataEntryValue | null = null, listed?: boolean) {
+  const result = await requestCourse(url, apiKey, listed);
   if ("id" in result) {
     const { error } = await createClient()
       .from("progress")

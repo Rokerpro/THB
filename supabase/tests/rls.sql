@@ -8,6 +8,8 @@ declare
 begin
   insert into auth.users (id) values (a), (b);
   insert into public.videos (youtube_id) values ('rls-selfcheck') returning id into v;
+  update public.videos set created_by = b where id = v;
+  insert into public.videos (youtube_id, created_by) values ('rls-own', a);
   insert into public.progress (user_id, video_id) values (b, v);
 
   set local role authenticated;
@@ -36,6 +38,15 @@ begin
   begin
     insert into public.videos (youtube_id) values ('rls-forbidden');
     assert false, 'user wrote content';
+  exception when insufficient_privilege then null;
+  end;
+
+  update public.videos set listed = false;
+  get diagnostics n = row_count;
+  assert n = 1, 'user must be able to hide their own courses, and only those';
+  begin
+    update public.videos set title = 'x' where youtube_id = 'rls-own';
+    assert false, 'user changed content';
   exception when insufficient_privilege then null;
   end;
 

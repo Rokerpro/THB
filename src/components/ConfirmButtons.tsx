@@ -14,7 +14,11 @@ export default function ConfirmButtons({ youtubeId, needsKey }: { youtubeId: str
   function build(formData: FormData) {
     startTransition(async () => {
       setError("");
-      const result = await startCourse(`https://www.youtube.com/watch?v=${youtubeId}`, formData.get("apiKey"));
+      const result = await startCourse(
+        `https://www.youtube.com/watch?v=${youtubeId}`,
+        formData.get("apiKey"),
+        !formData.has("hide"),
+      );
       startTransition(() => {
         if (!("error" in result)) router.push(`/watch/${result.id}`);
         else if (result.error === "not-logged-in") router.push("/login");
@@ -31,6 +35,15 @@ export default function ConfirmButtons({ youtubeId, needsKey }: { youtubeId: str
         build(new FormData(event.currentTarget));
       }}
     >
+      <label className="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" name="hide" className="mt-1 size-4 shrink-0 accent-amber" />
+        <span>
+          <span className="block font-semibold">Hide my course from the library</span>
+          <span className="block text-[15px] text-muted">
+            Anyone who pastes the same video link can still open it. You can change this in your profile.
+          </span>
+        </span>
+      </label>
       {needsKey && <KeyField />}
       <button disabled={busy} className="btn btn-primary min-h-13">
         {busy ? "Starting…" : "Yes, build my course"}

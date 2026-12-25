@@ -48,7 +48,7 @@ to its phases.
 
 ## Video API
 
-- `POST /api/videos` with `{ url, apiKey? }` answers `{ id, status }`. Generation runs after the response:
+- `POST /api/videos` with `{ url, apiKey?, listed? }` answers `{ id, status }`. Generation runs after the response:
   poll `GET /api/videos/[id]` until `status` is `ready` or `failed`. Posting the link again
   retries a failed video, or one still pending after 10 minutes.
 - Errors are `{ error }`: `not-logged-in`, `invalid-link`, `no-captions`, `unavailable`,
@@ -64,6 +64,7 @@ to its phases.
   `LinkForm` creates the `progress` row, and `/profile` lists those rows and can reset or delete them.
 - `/library` and the home page list finished courses to guests too, through `getCourses` in `src/lib/library.ts`
   (secret key, cached for minutes). Never select transcripts or user ids there.
+  The builder (`videos.created_by`) can hide a course from it (`videos.listed`). A hidden course still opens from its link.
 - Task code: the draft is in `localStorage` per user and task, and the code that passed is in `attempts.code`.
   The draft wins when a task opens again.
 - Checkpoint timing rules are in `src/lib/course.ts`.
