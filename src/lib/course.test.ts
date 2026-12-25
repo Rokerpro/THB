@@ -26,9 +26,10 @@ test("finds the first checkpoint a seek passed", () => {
 });
 
 test("resumes after the last finished checkpoint", () => {
-  assert.equal(resumeSeconds(chapters, 0), 0);
-  assert.equal(resumeSeconds(chapters, 2), 200);
-  assert.equal(resumeSeconds(chapters, 3), 0);
+  const starts = [10, 110, 210].map((start_seconds) => ({ start_seconds }));
+  assert.equal(resumeSeconds(starts, 0), 0);
+  assert.equal(resumeSeconds(starts, 2), 210);
+  assert.equal(resumeSeconds(starts, 3), 0);
 });
 
 test("describes a course by its chapters and tasks", () => {

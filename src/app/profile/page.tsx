@@ -23,7 +23,7 @@ type Row = {
     status: "pending" | "ready" | "failed";
     listed: boolean;
     created_by: string | null;
-    chapters: { checkpoint_seconds: number }[];
+    chapters: { start_seconds: number; checkpoint_seconds: number }[];
   };
 };
 
@@ -47,7 +47,7 @@ async function Videos() {
     .from("progress")
     .select(
       `current_chapter, completed,
-       videos (id, youtube_id, title, duration_seconds, status, listed, created_by, chapters (checkpoint_seconds))`,
+       videos (id, youtube_id, title, duration_seconds, status, listed, created_by, chapters (start_seconds, checkpoint_seconds))`,
     )
     .order("updated_at", { ascending: false })
     .order("position", { referencedTable: "videos.chapters" })

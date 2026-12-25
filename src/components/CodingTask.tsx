@@ -62,6 +62,10 @@ export default function CodingTask({
   const total = task.estimated_minutes * 60;
   const hintTimes = HINT_AT.map((share) => Math.round(share * total));
   const shown = hintTimes.filter((at) => elapsed >= at).length;
+  // Every test runs the code again, so show what one of them printed: the first that failed, if any.
+  const printed = [results?.findIndex((r) => !r.passed && r.output), results?.findIndex((r) => r.output)].find(
+    (i) => i !== undefined && i !== -1,
+  );
   const passedCount = results?.filter((r) => r.passed).length;
 
   function change(next: string) {
@@ -175,6 +179,14 @@ export default function CodingTask({
               ),
             )}
           </ul>
+          {results && printed !== undefined && (
+            <div className="mt-4 border border-line bg-well p-4">
+              <p className="text-sm text-muted">Printed during “{task.tests[printed].description}”</p>
+              <pre className="mt-2 max-h-40 overflow-auto font-mono text-sm leading-[1.6] whitespace-pre-wrap">
+                {results[printed].output}
+              </pre>
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap gap-3">
             <button disabled={running} onClick={run} className={`btn ${outcome ? "" : "btn-primary"}`}>
               <Icon name="play" />

@@ -1,6 +1,9 @@
 export type Language = "javascript" | "python";
 
-export type TestResult = { passed: boolean; error?: string };
+// `output` is what the code printed during the test. Only the browser runner passes it on.
+export type TestResult = { passed: boolean; error?: string; output?: string };
+
+const MAX_OUTPUT = 10_000;
 
 // Builds the script that runs code against its tests. The browser runner and the server check
 // share it, so a task that passes on the server behaves the same for the user.
@@ -24,19 +27,25 @@ export function buildScript(code: string, tests: { code: string }[]): string {
   };
   const assertEqual = (actual, expected) =>
     assert(same(actual, expected), "Expected " + show(expected) + " but got " + show(actual));
-  globalThis.console ??= { log() {}, info() {}, warn() {}, error() {}, debug() {} };
+  let output = "";
+  const log = (...values) => {
+    if (output.length > ${MAX_OUTPUT}) return;
+    output += values.map((v) => (typeof v === "string" ? v : v instanceof Error ? String(v) : show(v))).join(" ") + "\\n";
+  };
+  globalThis.console = { ...globalThis.console, log, info: log, warn: log, error: log, debug: log };
 
   const results = [];
   for (const test of ${JSON.stringify(tests.map((t) => t.code))}) {
+    output = "";
     try {
       const run = new AsyncFunction("assert", "assertEqual", "__done",
         ${JSON.stringify(code)} + "\\n;" + test + "\\n;return __done;");
       if ((await run(assert, assertEqual, __done)) !== __done) {
         throw new Error("The code returned before the test finished");
       }
-      results.push({ passed: true });
+      results.push({ passed: true, output: output.slice(0, ${MAX_OUTPUT}) });
     } catch (error) {
-      results.push({ passed: false, error: String(error) });
+      results.push({ passed: false, error: String(error), output: output.slice(0, ${MAX_OUTPUT}) });
     }
   }
   return results;
@@ -56,14 +65,16 @@ def __harness(code, tests):
 
     results = []
     for test in tests:
+        output = __io.StringIO()
         scope = {"__name__": "__main__", "assert_equal": assert_equal}
         try:
-            with __contextlib.redirect_stdout(__io.StringIO()):
+            with __contextlib.redirect_stdout(output):
                 exec(compile(code, "task.py", "exec"), scope)
                 exec(compile(test, "test", "exec"), scope)
             results.append({"passed": True})
         except BaseException as error:
             results.append({"passed": False, "error": f"{type(error).__name__}: {error}"[:2000]})
+        results[-1]["output"] = output.getvalue()[:${MAX_OUTPUT}]
     return __json.dumps(results)
 
 __result = __harness(${JSON.stringify(code)}, ${JSON.stringify(tests.map((t) => t.code))})

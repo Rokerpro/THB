@@ -83,7 +83,8 @@ const read = (data: unknown, tests: unknown[]): TestResult[] =>
   tests.map((_, i) => {
     const result = (data as Partial<TestResult>[])[i];
     const passed = result?.passed === true;
-    return passed ? { passed } : { passed, error: typeof result?.error === "string" ? result.error : "Failed" };
+    const output = typeof result?.output === "string" ? result.output : "";
+    return passed ? { passed, output } : { passed, output, error: typeof result?.error === "string" ? result.error : "Failed" };
   });
 
 const failAll = (tests: unknown[], error: string): TestResult[] => tests.map(() => ({ passed: false, error }));

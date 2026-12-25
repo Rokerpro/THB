@@ -65,9 +65,9 @@ export function missedCheckpoint(chapters: Checkpoint[], current: number, now: n
   return chapters.findIndex((c, i) => i >= current && c.checkpoint_seconds < now);
 }
 
-// Where to continue: after the last finished checkpoint, or at the start of a finished video.
-export function resumeSeconds(chapters: Checkpoint[], current: number) {
-  return current > 0 && current < chapters.length ? chapters[current - 1].checkpoint_seconds : 0;
+// Where to continue: at the first open chapter, or at the start of a finished video.
+export function resumeSeconds(chapters: Pick<CourseChapter, "start_seconds">[], current: number) {
+  return current > 0 && current < chapters.length ? chapters[current].start_seconds : 0;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

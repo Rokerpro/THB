@@ -272,8 +272,8 @@ export default async function Home() {
           <a href="#how" className="ml-auto hover:text-ink">
             How it works
           </a>
-          <Link href="/login" className="hover:text-ink">
-            Log in
+          <Link href="/library" className="hover:text-ink">
+            Library
           </Link>
         </div>
       </footer>

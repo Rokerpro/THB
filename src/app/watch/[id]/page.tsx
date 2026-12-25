@@ -24,6 +24,14 @@ type Video = {
   })[];
 };
 
+export async function generateMetadata({ params }: PageProps<"/watch/[id]">) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) return {};
+  // Null for guests: RLS shows videos only to logged-in users.
+  const { data } = await (await createClient()).from("videos").select("title").eq("id", id).maybeSingle();
+  return data?.title ? { title: data.title } : {};
+}
+
 async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
   const { id } = await params;
   const supabase = await createClient();
