@@ -20,7 +20,13 @@ begin
   update public.progress set completed = true;
   get diagnostics n = row_count;
   assert n = 0, 'user updated another user''s progress';
+  delete from public.progress;
+  get diagnostics n = row_count;
+  assert n = 0, 'user deleted another user''s progress';
   insert into public.progress (video_id) values (v);
+  delete from public.progress;
+  get diagnostics n = row_count;
+  assert n = 1, 'user cannot delete own progress';
 
   begin
     insert into public.progress (user_id, video_id) values (b, v);

@@ -31,7 +31,7 @@ async function Video({ searchParams }: Pick<PageProps<"/confirm">, "searchParams
           {free
             ? "Your first course is free. After that you use your own Anthropic API key."
             : "You have used your free course, so this one runs on your own Anthropic API key."}{" "}
-          Everyone can open the finished course.
+          The finished course is listed in the library, where everyone can open it.
         </p>
         <ConfirmButtons youtubeId={youtubeId} needsKey={!free} />
       </div>

@@ -156,6 +156,7 @@ export function Thumbnail({ youtubeId, className = "" }: { youtubeId: string; cl
     <img
       src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
       alt=""
+      loading="lazy"
       className={`aspect-video w-full bg-well object-cover ${className}`}
     />
   );

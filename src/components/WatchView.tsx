@@ -20,6 +20,7 @@ import { Track } from "./ui";
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function WatchView({
+  userId,
   videoId,
   youtubeId,
   duration,
@@ -27,6 +28,7 @@ export default function WatchView({
   savedChapter,
   savedAttempts,
 }: {
+  userId: string;
   videoId: string;
   youtubeId: string;
   duration: number;
@@ -51,8 +53,8 @@ export default function WatchView({
   const playing = Math.max(0, chapters.findLastIndex((c) => c.start_seconds <= time));
   const missed = missedCheckpoint(chapters, Math.max(current, ignored), time);
 
-  const lastAttempt = (id: string) => {
-    const own = attempts.filter((a) => a.question_id === id || a.task_id === id);
+  const lastAttempt = (id: string, from = attempts) => {
+    const own = from.filter((a) => a.question_id === id || a.task_id === id);
     return own.reduce<Attempt | undefined>(
       (a, b) => (a && Date.parse(a.created_at) > Date.parse(b.created_at) ? a : b),
       undefined,
@@ -143,6 +145,7 @@ export default function WatchView({
     return chapter.tasks ? `${quiz}, task ${task?.correct ? "passed" : "not passed"}` : quiz;
   });
 
+  const panelTask = panel && chapters[panel.index].tasks;
   const chapter = chapters[playing];
   const reviewCount = Math.min(3, chapters.slice(0, playing).flatMap((c) => c.questions).length);
   const quizText = `a ${chapter.questions.length}-question quiz`;
@@ -257,6 +260,9 @@ export default function WatchView({
               last={panel.index === chapters.length - 1}
               review={panel.review}
               youtubeId={youtubeId}
+              // Per user, so the next user of this browser does not get this code.
+              draftKey={`thb-code:${userId}:${panelTask?.id}`}
+              passedCode={panelTask && lastAttempt(panelTask.id, attempts.filter((a) => a.code))?.code}
               onAnswer={(question, correct) => addAttempt({ question_id: question.id, correct })}
               onTaskAttempt={(attempt) => addAttempt({ task_id: chapters[panel.index].tasks!.id, ...attempt })}
               onFinish={() => {

@@ -42,7 +42,7 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
          questions (id, prompt, options, correct_index, explanation,
            attempts (question_id, task_id, correct, created_at)),
          tasks (id, instructions, starter_code, solution_code, tests, estimated_minutes, hints, language,
-           attempts (question_id, task_id, correct, created_at))
+           attempts (question_id, task_id, correct, created_at, code))
        )`,
     )
     .eq("id", id)
@@ -61,6 +61,7 @@ async function Course({ params }: Pick<PageProps<"/watch/[id]">, "params">) {
       {ready ? (
         <WatchView
           key={video.id}
+          userId={auth.claims.sub}
           videoId={video.id}
           youtubeId={video.youtube_id}
           duration={video.duration_seconds || video.chapters[video.chapters.length - 1].end_seconds}

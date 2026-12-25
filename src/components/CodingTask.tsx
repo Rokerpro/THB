@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type CourseTask, formatTime } from "@/lib/course";
 import type { TestResult } from "@/lib/harness";
 import { loadPython, runTests } from "@/lib/runner";
-import SkipButton from "./SkipButton";
+import WarnButton from "./WarnButton";
 import { Hint, hintNames, Icon, LockedRow, TestLine, Track, withCode } from "./ui";
 
 const CodeEditor = dynamic(() => import("./CodeEditor"), {
@@ -14,7 +14,7 @@ const CodeEditor = dynamic(() => import("./CodeEditor"), {
 });
 
 export type TaskOutcome = "passed" | "solution shown" | "skipped";
-export type TaskAttempt = { correct: boolean; time_spent_seconds: number; hints_used: number };
+export type TaskAttempt = { correct: boolean; time_spent_seconds: number; hints_used: number; code: string | null };
 
 const HINT_AT = [0.4, 0.7, 1]; // Share of the estimated time.
 
@@ -27,16 +27,20 @@ export default function CodingTask({
   title,
   task,
   tabs,
+  draftKey,
+  passedCode,
   onAttempt,
   onDone,
 }: {
   title: string;
   task: CourseTask;
   tabs: ReactNode;
+  draftKey: string; // Where this browser keeps what the user typed.
+  passedCode?: string | null; // From the account, for a browser without a draft.
   onAttempt: (attempt: TaskAttempt) => void; // Called once.
   onDone: (outcome: TaskOutcome) => void;
 }) {
-  const [code, setCode] = useState(task.starter_code);
+  const [code, setCode] = useState(() => localStorage.getItem(draftKey) ?? passedCode ?? task.starter_code);
   const [elapsed, setElapsed] = useState(0);
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [running, setRunning] = useState(false);
@@ -60,10 +64,19 @@ export default function CodingTask({
   const shown = hintTimes.filter((at) => elapsed >= at).length;
   const passedCount = results?.filter((r) => r.passed).length;
 
+  function change(next: string) {
+    setCode(next);
+    try {
+      localStorage.setItem(draftKey, next);
+    } catch (error) {
+      console.error("Could not keep the draft", error); // The browser's storage is full.
+    }
+  }
+
   function finish(next: TaskOutcome) {
     if (outcome) return;
     setOutcome(next);
-    onAttempt({ correct: next === "passed", time_spent_seconds: elapsed, hints_used: shown });
+    onAttempt({ correct: next === "passed", time_spent_seconds: elapsed, hints_used: shown, code: next === "passed" ? code : null });
   }
 
   async function run() {
@@ -136,7 +149,7 @@ export default function CodingTask({
           <span className="text-sm text-muted">{LANGUAGES[task.language].name}</span>
         </div>
         <div className="relative min-h-80 flex-1">
-          <CodeEditor value={code} language={task.language} onChange={setCode} onRun={run} />
+          <CodeEditor value={code} language={task.language} onChange={change} onRun={run} />
         </div>
         <div className="border-t border-line bg-panel px-6 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -167,15 +180,20 @@ export default function CodingTask({
               <Icon name="play" />
               {running ? "Running…" : "Run tests"}
             </button>
+            {code !== task.starter_code && (
+              <button onClick={() => change(task.starter_code)} className="btn">
+                Reset code
+              </button>
+            )}
             {outcome ? (
               <button onClick={() => onDone(outcome)} className="btn btn-primary">
                 Continue
               </button>
             ) : (
-              <SkipButton
+              <WarnButton
                 label="Skip task"
                 warning="Writing the code yourself is where most of the learning happens."
-                onSkip={skip}
+                onConfirm={skip}
               />
             )}
           </div>

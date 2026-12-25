@@ -167,8 +167,8 @@ export default async function Home() {
           <section className={`${wrap} pt-22`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
               <h2 className={heading}>Or start with one of these</h2>
-              <Link href="/courses" className="text-muted underline underline-offset-4 hover:text-ink">
-                All courses
+              <Link href="/library" className="text-muted underline underline-offset-4 hover:text-ink">
+                Open the library
               </Link>
             </div>
             <CourseGrid courses={courses} />

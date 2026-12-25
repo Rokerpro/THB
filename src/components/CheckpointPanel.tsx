@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CourseChapter, Question } from "@/lib/course";
 import CodingTask, { type TaskAttempt, type TaskOutcome } from "./CodingTask";
 import Quiz, { type QuizQuestion } from "./Quiz";
-import SkipButton from "./SkipButton";
+import WarnButton from "./WarnButton";
 import { Icon, type Step, StepTabs } from "./ui";
 
 export default function CheckpointPanel({
@@ -14,6 +14,8 @@ export default function CheckpointPanel({
   last,
   review,
   youtubeId,
+  draftKey,
+  passedCode,
   onAnswer,
   onTaskAttempt,
   onFinish,
@@ -26,6 +28,8 @@ export default function CheckpointPanel({
   last: boolean;
   review: QuizQuestion[];
   youtubeId: string;
+  draftKey: string;
+  passedCode?: string | null;
   onAnswer: (question: Question, correct: boolean) => void;
   onTaskAttempt: (attempt: TaskAttempt) => void;
   onFinish: () => void; // Every step is done. The results are on screen until onContinue.
@@ -63,6 +67,8 @@ export default function CheckpointPanel({
           title={chapter.title}
           task={chapter.tasks!}
           tabs={tabs}
+          draftKey={draftKey}
+          passedCode={passedCode}
           onAttempt={onTaskAttempt}
           onDone={(result) => {
             setOutcome(result);
@@ -104,10 +110,10 @@ export default function CheckpointPanel({
             ))}
           </dl>
           {step !== "done" && (
-            <SkipButton
+            <WarnButton
               label="Skip checkpoint"
               warning="Practice is what makes the video stick. You can still open this checkpoint later from the chapter list."
-              onSkip={onSkip}
+              onConfirm={onSkip}
               className="mt-9 self-start lg:mt-auto"
             />
           )}

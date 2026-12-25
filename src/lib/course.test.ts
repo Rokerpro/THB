@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatTime, missedCheckpoint, reachedCheckpoint, resumeSeconds } from "./course.ts";
+import { describeCourse, formatTime, matchesSearch, missedCheckpoint, reachedCheckpoint, resumeSeconds } from "./course.ts";
 
 const chapters = [100, 200, 300].map((checkpoint_seconds) => ({ checkpoint_seconds }));
 
@@ -29,4 +29,18 @@ test("resumes after the last finished checkpoint", () => {
   assert.equal(resumeSeconds(chapters, 0), 0);
   assert.equal(resumeSeconds(chapters, 2), 200);
   assert.equal(resumeSeconds(chapters, 3), 0);
+});
+
+test("describes a course by its chapters and tasks", () => {
+  const js = { tasks: { language: "javascript" as const } };
+  const python = { tasks: { language: "python" as const } };
+  assert.equal(describeCourse([js, { tasks: null }]), "2 chapters, 1 JavaScript task");
+  assert.equal(describeCourse([js, python]), "2 chapters, 2 JavaScript and Python tasks");
+  assert.equal(describeCourse([{ tasks: null }]), "1 chapter, quizzes only");
+});
+
+test("a search matches every word in any order", () => {
+  assert.ok(matchesSearch("Learn JavaScript Basics", " basics  java"));
+  assert.ok(matchesSearch("Learn JavaScript Basics", "  "));
+  assert.ok(!matchesSearch("Learn JavaScript Basics", "python basics"));
 });

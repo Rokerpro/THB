@@ -5,6 +5,7 @@ export type Attempt = {
   task_id: string | null;
   correct: boolean;
   created_at: string;
+  code?: string | null; // The code that passed a task.
 };
 
 export type Question = {
@@ -67,4 +68,22 @@ export function missedCheckpoint(chapters: Checkpoint[], current: number, now: n
 // Where to continue: after the last finished checkpoint, or at the start of a finished video.
 export function resumeSeconds(chapters: Checkpoint[], current: number) {
   return current > 0 && current < chapters.length ? chapters[current - 1].checkpoint_seconds : 0;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// For example "8 chapters, 7 JavaScript tasks".
+export function describeCourse(chapters: { tasks: { language: Language } | null }[]) {
+  const languages = chapters.flatMap((c) => c.tasks?.language ?? []);
+  const names = [
+    ...(languages.includes("javascript") ? ["JavaScript"] : []),
+    ...(languages.includes("python") ? ["Python"] : []),
+  ].join(" and ");
+  return `${plural(chapters.length, "chapter")}, ${names ? plural(languages.length, `${names} task`) : "quizzes only"}`;
+}
+
+// Whether the text has every word of the search, in any order.
+export function matchesSearch(text: string, search: string) {
+  const lower = text.toLowerCase();
+  return search.toLowerCase().split(/\s+/).every((word) => lower.includes(word));
 }

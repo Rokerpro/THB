@@ -1,12 +1,13 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import type { Language } from "./harness";
 import { createAdminClient } from "./supabase/admin";
 
 export type LibraryCourse = {
   youtube_id: string;
   title: string;
   duration_seconds: number;
-  chapters: { tasks: { language: string } | null }[];
+  chapters: { tasks: { language: Language } | null }[];
 };
 
 // Finished courses, newest first. Guests see this list, so select only what a card shows.

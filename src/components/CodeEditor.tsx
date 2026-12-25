@@ -49,6 +49,7 @@ export default function CodeEditor({
   onRun: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<monaco.editor.IStandaloneCodeEditor>(null);
   const getLanguage = useEffectEvent(() => language);
   const getValue = useEffectEvent(() => value);
   const change = useEffectEvent(onChange);
@@ -70,6 +71,7 @@ export default function CodeEditor({
       automaticLayout: true,
       ariaLabel: "Your code. Press Control M to make Tab leave the editor.",
     });
+    editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runCode());
     editor.onDidChangeModelContent(() => change(editor.getValue()));
     void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
@@ -78,6 +80,16 @@ export default function CodeEditor({
       editor.dispose();
     };
   }, []);
+
+  // A value that was not typed here, such as a reset. As an edit, so that undo brings the old code back.
+  useEffect(() => {
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    if (!editor || !model || model.getValue() === value) return;
+    editor.pushUndoStop();
+    editor.executeEdits("value", [{ range: model.getFullModelRange(), text: value }]);
+    editor.pushUndoStop();
+  }, [value]);
 
   return <div ref={box} className="absolute inset-0" />;
 }

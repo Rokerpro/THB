@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import { KeySettings } from "@/components/KeyField";
 import LinkForm from "@/components/LinkForm";
 import { Track } from "@/components/ui";
+import VideoActions from "@/components/VideoActions";
 import { resumeSeconds } from "@/lib/course";
 import { createClient } from "@/lib/supabase/server";
 
@@ -86,6 +87,7 @@ async function Videos() {
               {action}
               <span className="sr-only">: {title}</span>
             </Link>
+            <VideoActions videoId={id} started={status === "ready" && row.current_chapter > 0} />
           </li>
         );
       })}

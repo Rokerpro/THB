@@ -2,16 +2,18 @@
 
 import { useId, useRef } from "react";
 
-// Skipping warns, but never locks.
-export default function SkipButton({
+// Asks before it acts. Skipping uses it: that warns, but never locks.
+export default function WarnButton({
   label,
   warning,
-  onSkip,
+  keepLabel = "Keep going",
+  onConfirm,
   className = "",
 }: {
   label: string;
   warning: string;
-  onSkip: () => void;
+  keepLabel?: string;
+  onConfirm: () => void;
   className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,12 +34,12 @@ export default function SkipButton({
         <p className="mt-2 text-muted">{warning}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button autoFocus onClick={() => dialog.current?.close()} className="btn btn-primary">
-            Keep going
+            {keepLabel}
           </button>
           <button
             onClick={() => {
               dialog.current?.close();
-              onSkip();
+              onConfirm();
             }}
             className="btn"
           >
