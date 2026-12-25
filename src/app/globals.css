@@ -48,6 +48,12 @@ body {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-muted px-4 font-semibold text-ink hover:bg-raised disabled:cursor-default disabled:opacity-60;
   }
   .btn-primary {
-    @apply border-amber bg-amber px-5 text-well hover:bg-amber/85;
+    @apply border-transparent bg-amber px-5 text-well hover:bg-amber/85;
+    /* Cells, as in the pixel track. The gaps are only a little darker, so the text stays readable. */
+    --gap: color-mix(in srgb, var(--color-amber) 80%, var(--color-well));
+    background-image: linear-gradient(90deg, var(--gap) 1px, transparent 1px calc(100% - 1px), var(--gap) 0);
+    background-origin: border-box;
+    background-size: 12px 100%;
+    background-repeat: round no-repeat;
   }
 }
