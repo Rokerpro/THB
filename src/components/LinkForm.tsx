@@ -111,8 +111,8 @@ export default function LinkForm() {
         submit(new FormData(event.currentTarget));
       }}
     >
-      <div className="flex items-center gap-3 border border-muted bg-well p-[5px] pl-[17px] focus-within:border-amber">
-        <Icon name="link" className="text-muted" />
+      <div className="flex flex-wrap items-center gap-x-3 border border-muted bg-well p-[5px] focus-within:border-amber">
+        <Icon name="link" className="ml-3 text-muted" />
         <input
           ref={input}
           name="url"
@@ -124,7 +124,7 @@ export default function LinkForm() {
           placeholder="YouTube link"
           className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
         />
-        <button disabled={busy} className="btn btn-primary shrink-0 px-3.5">
+        <button disabled={busy} className="btn btn-primary w-full px-3.5 sm:w-auto">
           {busy ? "Checking…" : "Build my course"}
         </button>
       </div>
