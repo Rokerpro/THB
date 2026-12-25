@@ -33,7 +33,7 @@ const sections: [string, string[]][] = [
     "How to delete it",
     [
       "Delete your account on your profile page. That removes everything above at once.",
-      "The courses you built stay, without a link to you. If you used your free course, we keep a scrambled form (a hash) of your email address, only so that a new account does not get another one.",
+      "The courses you built stay, without a link to you. If you started a free course, we keep a scrambled form (a hash) of your email address and the number of tries, only so that a new account does not get more.",
     ],
   ],
 ];

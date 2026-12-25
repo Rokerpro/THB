@@ -69,7 +69,7 @@ to its phases.
   The draft wins when a task opens again.
 - `/demo` is one checkpoint without login (`src/lib/demo.ts`). `/review` asks due questions from all courses
   (`pickDueQuestions`). Reports land in the `reports` table, which only the dashboard can read.
-- Deleting an account keeps a hash of the email if the free course was used (`remember_free_course`).
+- `delete_account` in SQL deletes a user, and keeps a hash of the email with the number of free runs.
   When you store something new about users, add it to `/privacy`.
 - Checkpoint timing rules are in `src/lib/course.ts`.
 - A link to a video that is not built yet goes to `/confirm?v=ID` first (board "THB 05"). Title and channel

@@ -3,12 +3,14 @@ do $$
 declare
   a uuid := gen_random_uuid();
   b uuid := gen_random_uuid();
+  c uuid := gen_random_uuid();
   again uuid := gen_random_uuid();
   first record;
   q uuid;
   n integer;
 begin
-  insert into auth.users (id, email) values (a, 'Delete-Test@example.com'), (b, 'delete-other@example.com');
+  insert into auth.users (id, email) values
+    (a, 'Delete-Test@example.com'), (b, 'delete-other@example.com'), (c, 'delete-failed@example.com');
   set local role service_role;
   assert public.has_free_course(a) and public.has_free_course(b), 'new users have no free course';
   select * into first from public.claim_video('delete-test1', a, false);
@@ -43,20 +45,32 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.remember_free_course(b);
-    assert false, 'user can call remember_free_course';
+    perform public.delete_account(b);
+    assert false, 'user can delete someone else';
   exception when insufficient_privilege then null;
   end;
 
   set local role service_role;
-  perform public.remember_free_course(a);
-  perform public.remember_free_course(b);
-  reset role;
-  delete from auth.users where id in (a, b);
+  perform public.delete_account(a);
+  perform public.delete_account(b);
   select count(*) into n from public.reports where question_id = q;
   assert n = 0, 'report outlived its user';
   assert exists (select 1 from public.videos where id = first.id and created_by is null), 'course did not stay without a builder';
 
+  -- One failed run per account: the third account with this email has used all three.
+  for i in 1..3 loop
+    assert public.has_free_course(c), 'failed runs were counted twice';
+    select * into first from public.claim_video('delete-test2', c, false);
+    update public.videos set status = 'failed' where id = first.id;
+    perform public.delete_account(c);
+    reset role;
+    assert not exists (select 1 from auth.users where id = c), 'user was not deleted';
+    insert into auth.users (id, email) values (c, 'delete-failed@example.com');
+    set local role service_role;
+  end loop;
+  assert not public.has_free_course(c), 'deleting the account reset the failed runs';
+
+  reset role;
   insert into auth.users (id, email) values (again, 'delete-test@example.com'), (b, 'delete-other@example.com');
   set local role service_role;
   assert not public.has_free_course(again), 'a new account got a second free course';
