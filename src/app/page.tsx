@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import CourseGrid from "@/components/CourseGrid";
 import Header from "@/components/Header";
 import LinkForm from "@/components/LinkForm";
 import { Hint, Icon, type IconName, LockedRow, Logo, StepTabs, TestLine, Track } from "@/components/ui";
+import { getCourses } from "@/lib/library";
 
 const wrap = "mx-auto w-full max-w-7xl px-4 sm:px-8 xl:px-0";
 const heading = "font-pixel text-4xl leading-[1.15] sm:text-[44px]";
@@ -131,7 +133,8 @@ const hints = [
   ["5:00", "Almost there", "You need > between p.stock and 0."],
 ];
 
-export default function Home() {
+export default async function Home() {
+  const courses = await getCourses(3);
   return (
     <>
       <Header>
@@ -159,6 +162,18 @@ export default function Home() {
         <div className={wrap}>
           <ProductView />
         </div>
+
+        {courses.length > 0 && (
+          <section className={`${wrap} pt-22`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+              <h2 className={heading}>Or start with one of these</h2>
+              <Link href="/courses" className="text-muted underline underline-offset-4 hover:text-ink">
+                All courses
+              </Link>
+            </div>
+            <CourseGrid courses={courses} />
+          </section>
+        )}
 
         <section id="how" className={`${wrap} pt-22`}>
           <h2 className={heading}>What happens at each stop</h2>

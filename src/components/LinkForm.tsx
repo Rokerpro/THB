@@ -52,6 +52,7 @@ export async function startCourse(url: string, apiKey: FormDataEntryValue | null
 
 // A guest's link, kept while they log in. Not in the URL, because the login leaves this site.
 const SAVED_LINK = "thb-link";
+export const saveLink = (url: string) => localStorage.setItem(SAVED_LINK, url);
 
 export default function LinkForm() {
   const input = useRef<HTMLInputElement>(null);
@@ -99,7 +100,7 @@ export default function LinkForm() {
   }
 
   function logIn(url: string) {
-    localStorage.setItem(SAVED_LINK, url);
+    saveLink(url);
     router.push("/login");
   }
 

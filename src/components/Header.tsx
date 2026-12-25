@@ -41,6 +41,9 @@ export default function Header({ title, children }: { title?: string | null; chi
         <p className="order-last w-full truncate font-semibold md:order-none md:w-auto md:flex-1">{title}</p>
         <nav className="ml-auto flex items-center gap-5 text-muted sm:gap-10">
           {children}
+          <Link href="/courses" className="hover:text-ink">
+            Courses
+          </Link>
           <Suspense fallback={<span className="size-10" />}>
             <Account />
           </Suspense>

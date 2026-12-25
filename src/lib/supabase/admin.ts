@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
-// Bypasses RLS. Use only for server writes that users are not allowed to make themselves.
+// Bypasses RLS. Use only on the server, for what users are not allowed to do or read themselves.
 export function createAdminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

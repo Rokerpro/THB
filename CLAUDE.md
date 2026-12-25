@@ -62,6 +62,8 @@ to its phases.
 - Colors are tokens in `globals.css`. Icons, logo and the pixel track are in `src/components/ui.tsx`.
 - `progress.current_chapter` is the first chapter with an open checkpoint. Skipping also moves it on.
   `LinkForm` creates the `progress` row, and `/profile` lists those rows.
+- `/courses` and the home page list finished courses to guests too, through `getCourses` in `src/lib/library.ts`
+  (secret key, cached for minutes). Never select transcripts or user ids there.
 - Checkpoint timing rules are in `src/lib/course.ts`.
 - A link to a video that is not built yet goes to `/confirm?v=ID` first (board "THB 05"). Title and channel
   come from YouTube oEmbed (`src/lib/video-info.ts`), since `videos.title` is empty until generation ends.
