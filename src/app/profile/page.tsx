@@ -2,12 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import DeleteAccount from "@/components/DeleteAccount";
 import Header from "@/components/Header";
 import { KeySettings } from "@/components/KeyField";
 import LinkForm from "@/components/LinkForm";
 import { Track } from "@/components/ui";
 import VideoActions from "@/components/VideoActions";
 import { resumeSeconds } from "@/lib/course";
+import { getDueQuestions } from "@/lib/due-review";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Profile" };
@@ -101,6 +103,26 @@ async function Videos() {
   );
 }
 
+async function ReviewCard() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const count = auth ? (await getDueQuestions(supabase)).length : 0;
+  if (!count) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-18 gap-y-5 border border-line bg-panel p-6 sm:px-8">
+      <div className="min-w-0 flex-1 basis-80">
+        <h3 className="text-xl font-semibold">Review what you learned</h3>
+        <p className="mt-1 text-muted">
+          {count === 1 ? "1 question is" : `${count} questions are`} ready, from all your courses.
+        </p>
+      </div>
+      <Link href="/review" className="btn w-full sm:w-48">
+        Start review
+      </Link>
+    </div>
+  );
+}
+
 async function Email() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -128,6 +150,9 @@ export default function ProfilePage() {
               <h3 className="mb-3 text-xl font-semibold">Add a video</h3>
               <LinkForm />
             </div>
+            <Suspense>
+              <ReviewCard />
+            </Suspense>
             <Suspense fallback={<p className="mt-6 text-lg text-muted">Loading your videos…</p>}>
               <Videos />
             </Suspense>
@@ -136,6 +161,17 @@ export default function ProfilePage() {
             <h2 className="font-pixel text-3xl">Anthropic API key</h2>
             <div className="mt-6 border border-line bg-panel p-6">
               <KeySettings />
+            </div>
+            <h2 className="mt-12 font-pixel text-3xl">Account</h2>
+            <div className="mt-6 border border-line bg-panel p-6">
+              <p className="mb-4 text-muted">
+                See{" "}
+                <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">
+                  what we store about you
+                </Link>
+                .
+              </p>
+              <DeleteAccount />
             </div>
           </section>
         </div>

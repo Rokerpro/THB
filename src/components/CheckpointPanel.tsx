@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CourseChapter, Question } from "@/lib/course";
 import CodingTask, { type TaskAttempt, type TaskOutcome } from "./CodingTask";
 import Quiz, { type QuizQuestion } from "./Quiz";
+import type { Report } from "./ReportButton";
 import WarnButton from "./WarnButton";
 import { Icon, type Step, StepTabs } from "./ui";
 
@@ -22,20 +23,24 @@ export default function CheckpointPanel({
   onContinue,
   onSkip,
   onRewatch,
+  onReport,
+  ending,
 }: {
   chapter: CourseChapter;
   number: number;
   last: boolean;
   review: QuizQuestion[];
-  youtubeId: string;
+  youtubeId?: string;
   draftKey: string;
   passedCode?: string | null;
   onAnswer: (question: Question, correct: boolean) => void;
   onTaskAttempt: (attempt: TaskAttempt) => void;
   onFinish: () => void; // Every step is done. The results are on screen until onContinue.
-  onContinue: () => void;
+  onContinue?: () => void;
   onSkip: () => void;
-  onRewatch: () => void;
+  onRewatch?: () => void;
+  onReport?: Report;
+  ending?: ReactNode; // Shown at the end in place of this chapter's results.
 }) {
   const steps: Step[] = [
     ...(review.length ? (["review"] as const) : []),
@@ -70,6 +75,7 @@ export default function CheckpointPanel({
           draftKey={draftKey}
           passedCode={passedCode}
           onAttempt={onTaskAttempt}
+          onReport={onReport}
           onDone={(result) => {
             setOutcome(result);
             next();
@@ -85,17 +91,19 @@ export default function CheckpointPanel({
       <div className="flex flex-col bg-panel lg:border-r lg:border-line">
         {tabs}
         <div className="flex flex-1 flex-col p-6">
-          <Image
-            src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`}
-            alt=""
-            width={320}
-            height={180}
-            unoptimized
-            className="hidden w-full border border-line lg:block"
-          />
-          <p className="font-semibold lg:mt-5">{chapter.title}</p>
+          {youtubeId && (
+            <Image
+              src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`}
+              alt=""
+              width={320}
+              height={180}
+              unoptimized
+              className="mb-5 hidden w-full border border-line lg:block"
+            />
+          )}
+          <p className="font-semibold">{chapter.title}</p>
           <p className="mt-1 text-[15px] text-muted">{chapter.summary}</p>
-          {step !== "done" && (
+          {step !== "done" && onRewatch && (
             <button onClick={onRewatch} className="btn mt-6 self-start">
               <Icon name="back" />
               Rewatch chapter
@@ -120,7 +128,25 @@ export default function CheckpointPanel({
         </div>
       </div>
       {step === "done" ? (
-        <Results number={number} last={last} rows={rows} onContinue={onContinue} />
+        <Ending>
+          {ending || (
+            <>
+              <h2 className="font-pixel text-4xl sm:text-[44px]">Chapter {number} done</h2>
+              <dl className="mt-6 w-full max-w-md">
+                {rows.map(([name, value]) => (
+                  <div key={name} className="flex justify-between border-t border-line py-3">
+                    <dt className="font-semibold capitalize">{name}</dt>
+                    <dd className="text-muted first-letter:uppercase">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <button onClick={onContinue} className="btn btn-primary mt-6">
+                <Icon name="play" />
+                Continue video
+              </button>
+            </>
+          )}
+        </Ending>
       ) : (
         <Quiz
           key={step}
@@ -132,42 +158,23 @@ export default function CheckpointPanel({
             onAnswer(question, correct);
           }}
           onDone={next}
+          onReport={onReport}
         />
       )}
     </section>
   );
 }
 
-function Results({
-  number,
-  last,
-  rows,
-  onContinue,
-}: {
-  number: number;
-  last: boolean;
-  rows: (readonly [Step, string])[];
-  onContinue: () => void;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+function Ending({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus(), []); // The button that led here is gone.
   return (
-    <div className="flex flex-col items-start justify-center bg-well px-5 py-10 sm:px-14">
-      <h2 ref={heading} tabIndex={-1} className="font-pixel text-4xl outline-none sm:text-[44px]">
-        {last ? "Course finished" : `Chapter ${number} done`}
-      </h2>
-      <dl className="mt-6 w-full max-w-md">
-        {rows.map(([name, value]) => (
-          <div key={name} className="flex justify-between border-t border-line py-3">
-            <dt className="font-semibold capitalize">{name}</dt>
-            <dd className="text-muted first-letter:uppercase">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <button onClick={onContinue} className="btn btn-primary mt-6">
-        <Icon name="play" />
-        {last ? "Back to the video" : "Continue video"}
-      </button>
+    <div
+      ref={box}
+      tabIndex={-1}
+      className="flex flex-col items-start justify-center bg-well px-5 py-10 outline-none sm:px-14"
+    >
+      {children}
     </div>
   );
 }

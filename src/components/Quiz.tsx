@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/lib/course";
+import ReportButton, { type Report } from "./ReportButton";
 import { Icon, withCode } from "./ui";
 
-export type QuizQuestion = Question & { missedIn?: number };
+// `source` says which course the question is from, where that is not clear.
+export type QuizQuestion = Question & { missedIn?: number; source?: string };
 
 // One question at a time. `answers` holds whether each answer so far was right.
 export default function Quiz({
@@ -13,12 +15,14 @@ export default function Quiz({
   comesBack,
   onAnswer,
   onDone,
+  onReport,
 }: {
   questions: QuizQuestion[];
   answers: boolean[];
   comesBack: boolean; // Whether a later checkpoint can ask a missed question again.
   onAnswer: (question: Question, correct: boolean) => void;
   onDone: () => void;
+  onReport?: Report;
 }) {
   const [index, setIndex] = useState(0);
   const last = index === questions.length - 1;
@@ -42,6 +46,7 @@ export default function Quiz({
         question={questions[index]}
         comesBack={comesBack}
         onAnswer={(correct) => onAnswer(questions[index], correct)}
+        onReport={onReport}
         nextLabel={last ? "Continue" : "Next question"}
         onNext={() => (last ? onDone() : setIndex(index + 1))}
       />
@@ -53,12 +58,14 @@ function QuestionCard({
   question,
   comesBack,
   onAnswer,
+  onReport,
   nextLabel,
   onNext,
 }: {
   question: QuizQuestion;
   comesBack: boolean;
   onAnswer: (correct: boolean) => void;
+  onReport?: Report;
   nextLabel: string;
   onNext: () => void;
 }) {
@@ -78,6 +85,7 @@ function QuestionCard({
       >
         {withCode(question.prompt)}
       </h2>
+      {question.source && <p className="mt-2 text-sm text-muted">From {question.source}</p>}
       {question.missedIn && (
         <p className="mt-2 text-sm text-fail">You missed this in chapter {question.missedIn}</p>
       )}
@@ -122,9 +130,12 @@ function QuestionCard({
       </div>
       {answered && (
         // The answer buttons are disabled now, so the focus moves on. Enter goes to the next question.
-        <button autoFocus onClick={onNext} className="btn btn-primary mt-7">
-          {nextLabel}
-        </button>
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button autoFocus onClick={onNext} className="btn btn-primary">
+            {nextLabel}
+          </button>
+          {onReport && <ReportButton onReport={(note) => onReport({ question_id: question.id }, note)} />}
+        </div>
       )}
     </>
   );

@@ -64,9 +64,9 @@ You need Node.js 22.18 or newer, a [Supabase](https://supabase.com) project and 
 | `npm run build` | Builds for production |
 | `npm start` | Serves the production build |
 
-The files in `supabase/tests` check the access rules and the free course rule. Run them in the
-Supabase SQL editor. They always end in an error so that nothing is saved: `RLS_OK` or `CLAIM_OK` in
-the message means they passed.
+The files in `supabase/tests` check the access rules, the free course rule and account deletion. Run them in the
+Supabase SQL editor. They always end in an error so that nothing is saved: `RLS_OK`, `CLAIM_OK` or
+`DELETE_OK` in the message means they passed.
 
 ## How it works
 

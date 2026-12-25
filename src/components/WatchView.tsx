@@ -10,12 +10,14 @@ import {
   resumeSeconds,
 } from "@/lib/course";
 import { pickReviewQuestions } from "@/lib/review";
+import { sendReport } from "@/lib/report";
 import { createClient } from "@/lib/supabase/client";
 import ChapterSidebar from "./ChapterSidebar";
 import CheckpointPanel from "./CheckpointPanel";
+import CourseEnding, { type ChapterResult } from "./CourseEnding";
 import Player, { ENDED, type YouTubePlayer } from "./Player";
 import type { QuizQuestion } from "./Quiz";
-import { Track } from "./ui";
+import { Icon, Track } from "./ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -44,7 +46,7 @@ export default function WatchView({
   const [current, setCurrent] = useState(savedChapter); // First chapter with an open checkpoint.
   const [attempts, setAttempts] = useState(savedAttempts);
   // The questions are picked once, because answering them changes what would be picked.
-  const [panel, setPanel] = useState<{ index: number; review: QuizQuestion[]; finished?: boolean } | null>(null);
+  const [panel, setPanel] = useState<{ id: number; index: number; review: QuizQuestion[]; finished?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const [ignored, setIgnored] = useState(0); // Checkpoints before this one get no warning.
   const [playerFailed, setPlayerFailed] = useState(false);
@@ -71,15 +73,15 @@ export default function WatchView({
     }));
   }
 
-  function openCheckpoint(index: number) {
+  function openCheckpoint(index: number, again = false) {
     player.current?.pauseVideo();
-    if (panel?.index !== index) setPanel({ index, review: pickReview(index) });
+    if (again || panel?.index !== index) setPanel({ id: (panel?.id ?? 0) + 1, index, review: pickReview(index) });
     setOpen(true);
   }
 
-  function goBackTo(index: number) {
+  function goBackTo(index: number, again = false) {
     seek(chapters[index].checkpoint_seconds);
-    openCheckpoint(index);
+    openCheckpoint(index, again);
   }
 
   function seek(seconds: number) {
@@ -137,12 +139,19 @@ export default function WatchView({
     playVideo();
   }
 
-  const results = chapters.slice(0, current).map((chapter) => {
+  const results = chapters.slice(0, current).map((chapter): ChapterResult => {
     const answers = chapter.questions.map((q) => lastAttempt(q.id)).filter((a) => a !== undefined);
     const task = chapter.tasks && lastAttempt(chapter.tasks.id);
-    if (!answers.length && !task) return "Skipped";
-    const quiz = `Quiz ${answers.filter((a) => a.correct).length} of ${chapter.questions.length}`;
-    return chapter.tasks ? `${quiz}, task ${task?.correct ? "passed" : "not passed"}` : quiz;
+    const right = answers.filter((a) => a.correct).length;
+    const questions = chapter.questions.length;
+    const taskText = chapter.tasks ? `, task ${task?.correct ? "passed" : "not passed"}` : "";
+    return {
+      title: chapter.title,
+      text: answers.length || task ? `Quiz ${right} of ${questions}${taskText}` : "Skipped",
+      right,
+      questions,
+      task: !chapter.tasks ? "none" : task?.correct ? "passed" : "open",
+    };
   });
 
   const panelTask = panel && chapters[panel.index].tasks;
@@ -240,7 +249,7 @@ export default function WatchView({
             current={current}
             playing={playing}
             time={time}
-            results={results}
+            results={results.map((r) => r.text)}
             onSelect={(i) => {
               seek(chapters[i].start_seconds);
               window.scrollTo(0, 0);
@@ -254,7 +263,7 @@ export default function WatchView({
         <Activity mode={open ? "visible" : "hidden"}>
           <div className="mt-6">
             <CheckpointPanel
-              key={panel.index}
+              key={panel.id}
               chapter={chapters[panel.index]}
               number={panel.index + 1}
               last={panel.index === chapters.length - 1}
@@ -274,6 +283,17 @@ export default function WatchView({
                 finishCheckpoint(panel.index);
                 continueVideo();
               }}
+              onReport={sendReport}
+              ending={
+                panel.index === chapters.length - 1 && (
+                  <CourseEnding results={results} onOpen={(index) => goBackTo(index, true)}>
+                    <button onClick={continueVideo} className="btn">
+                      <Icon name="play" />
+                      Back to the video
+                    </button>
+                  </CourseEnding>
+                )
+              }
               onRewatch={() => {
                 seek(chapters[panel.index].start_seconds);
                 playVideo();

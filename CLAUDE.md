@@ -67,6 +67,10 @@ to its phases.
   The builder (`videos.created_by`) can hide a course from it (`videos.listed`). A hidden course still opens from its link.
 - Task code: the draft is in `localStorage` per user and task, and the code that passed is in `attempts.code`.
   The draft wins when a task opens again.
+- `/demo` is one checkpoint without login (`src/lib/demo.ts`). `/review` asks due questions from all courses
+  (`pickDueQuestions`). Reports land in the `reports` table, which only the dashboard can read.
+- Deleting an account keeps a hash of the email if the free course was used (`remember_free_course`).
+  When you store something new about users, add it to `/privacy`.
 - Checkpoint timing rules are in `src/lib/course.ts`.
 - A link to a video that is not built yet goes to `/confirm?v=ID` first (board "THB 05"). Title and channel
   come from YouTube oEmbed (`src/lib/video-info.ts`), since `videos.title` is empty until generation ends.

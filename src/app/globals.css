@@ -44,6 +44,10 @@ body {
 }
 
 @layer components {
+  /* This font joins "fi" into one shape that looks like an A. */
+  .font-pixel {
+    font-variant-ligatures: none;
+  }
   .btn {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-muted px-4 font-semibold text-ink hover:bg-raised disabled:cursor-default disabled:opacity-60;
   }

@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type CourseTask, formatTime } from "@/lib/course";
 import type { TestResult } from "@/lib/harness";
 import { loadPython, runTests } from "@/lib/runner";
+import ReportButton, { type Report } from "./ReportButton";
 import WarnButton from "./WarnButton";
 import { Hint, hintNames, Icon, LockedRow, TestLine, Track, withCode } from "./ui";
 
@@ -31,6 +32,7 @@ export default function CodingTask({
   passedCode,
   onAttempt,
   onDone,
+  onReport,
 }: {
   title: string;
   task: CourseTask;
@@ -39,6 +41,7 @@ export default function CodingTask({
   passedCode?: string | null; // From the account, for a browser without a draft.
   onAttempt: (attempt: TaskAttempt) => void; // Called once.
   onDone: (outcome: TaskOutcome) => void;
+  onReport?: Report;
 }) {
   const [code, setCode] = useState(() => localStorage.getItem(draftKey) ?? passedCode ?? task.starter_code);
   const [elapsed, setElapsed] = useState(0);
@@ -143,6 +146,11 @@ export default function CodingTask({
             <button onClick={() => finish("solution shown")} className="btn mt-8 self-start">
               {shown < 3 ? "Give up and show solution" : "Show solution"}
             </button>
+          )}
+          {onReport && (
+            <div className="mt-6">
+              <ReportButton onReport={(note) => onReport({ task_id: task.id }, note)} />
+            </div>
           )}
         </div>
       </div>

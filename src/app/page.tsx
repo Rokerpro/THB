@@ -156,6 +156,13 @@ export default async function Home() {
               before it plays on.
             </p>
             <LinkForm />
+            <p className="mt-3 text-muted">
+              Or{" "}
+              <Link href="/demo" className="text-ink underline underline-offset-4 hover:text-amber">
+                try one checkpoint
+              </Link>{" "}
+              first. No account needed.
+            </p>
           </div>
         </section>
 
@@ -274,6 +281,9 @@ export default async function Home() {
           </a>
           <Link href="/library" className="hover:text-ink">
             Library
+          </Link>
+          <Link href="/privacy" className="hover:text-ink">
+            Privacy
           </Link>
         </div>
       </footer>
