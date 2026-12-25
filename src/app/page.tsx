@@ -1,29 +1,11 @@
 import Link from "next/link";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
+import Header from "@/components/Header";
 import LinkForm from "@/components/LinkForm";
 import { Hint, Icon, type IconName, LockedRow, Logo, StepTabs, TestLine, Track } from "@/components/ui";
-import { createClient } from "@/lib/supabase/server";
 
 const wrap = "mx-auto w-full max-w-7xl px-4 sm:px-8 xl:px-0";
 const heading = "font-pixel text-4xl leading-[1.15] sm:text-[44px]";
-
-function GuestLinks() {
-  return (
-    <Link href="/login" className="btn min-h-10 px-7">
-      Log in
-    </Link>
-  );
-}
-
-async function AccountLinks() {
-  const { data: auth } = await (await createClient()).auth.getClaims();
-  if (!auth) return <GuestLinks />;
-  return (
-    <Link href="/profile" className="btn min-h-10">
-      Profile
-    </Link>
-  );
-}
 
 // Code colors, as in the editor.
 const K = ({ children }: { children: ReactNode }) => <span className="text-[#8db6ff]">{children}</span>;
@@ -152,19 +134,11 @@ const hints = [
 export default function Home() {
   return (
     <>
-      <header className="border-b border-line">
-        <div className={`${wrap} flex min-h-18 items-center`}>
-          <Logo />
-          <nav className="ml-auto flex items-center gap-5 text-muted sm:gap-10">
-            <a href="#how" className="hidden hover:text-ink sm:block">
-              How it works
-            </a>
-            <Suspense fallback={<GuestLinks />}>
-              <AccountLinks />
-            </Suspense>
-          </nav>
-        </div>
-      </header>
+      <Header>
+        <a href="#how" className="hidden hover:text-ink sm:block">
+          How it works
+        </a>
+      </Header>
 
       <main>
         <section className={`${wrap} grid gap-8 py-12 lg:grid-cols-[1fr_560px] lg:pb-17`}>

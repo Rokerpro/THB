@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { signOut } from "@/app/login/actions";
 import Header from "@/components/Header";
 import { KeySettings } from "@/components/KeyField";
 import LinkForm from "@/components/LinkForm";
@@ -54,7 +55,7 @@ async function Videos() {
     return <p className="mt-6 text-lg text-muted">No videos yet. Paste a link to a YouTube coding tutorial to start.</p>;
   }
   return (
-    <ul className="mt-6 flex flex-col gap-4">
+    <ul className="mt-4 flex flex-col gap-4">
       {data.map((row) => {
         const { id, youtube_id, title, duration_seconds, status, chapters } = row.videos;
         const [text, action] = describe(row);
@@ -95,7 +96,7 @@ async function Videos() {
 async function Email() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  return auth?.claims.email;
+  return <p className="min-w-0 break-words">{auth?.claims.email}</p>;
 }
 
 export default function ProfilePage() {
@@ -103,20 +104,22 @@ export default function ProfilePage() {
     <>
       <Header />
       <main className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 xl:px-0">
-        <div className="grid items-center gap-6 lg:grid-cols-2">
-          <div className="min-w-0">
-            <h1 className="font-pixel text-5xl sm:text-[56px]">Profile</h1>
-            <p className="mt-2 min-h-6 break-words text-muted">
-              <Suspense>
-                <Email />
-              </Suspense>
-            </p>
-          </div>
-          <LinkForm />
+        <h1 className="font-pixel text-5xl sm:text-[56px]">Profile</h1>
+        <div className="mt-2 flex min-h-6 flex-wrap gap-x-5 text-muted">
+          <Suspense>
+            <Email />
+          </Suspense>
+          <form action={signOut}>
+            <button className="cursor-pointer underline hover:text-ink">Log out</button>
+          </form>
         </div>
         <div className="mt-14 grid grid-cols-[minmax(0,1fr)] items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px]">
           <section>
             <h2 className="font-pixel text-3xl">Your videos</h2>
+            <div className="mt-6 border border-line bg-panel p-6 sm:px-8">
+              <h3 className="mb-3 text-xl font-semibold">Add a video</h3>
+              <LinkForm />
+            </div>
             <Suspense fallback={<p className="mt-6 text-lg text-muted">Loading your videos…</p>}>
               <Videos />
             </Suspense>
